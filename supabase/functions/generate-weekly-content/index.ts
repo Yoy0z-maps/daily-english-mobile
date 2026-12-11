@@ -1,5 +1,7 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
+import { keywordKey } from '../_shared/content/keywordKey.ts';
+
 const CANDIDATES_PER_ATTEMPT = 20;
 const FINAL_CONTENT_COUNT = 8;
 const MAX_GENERATION_ATTEMPTS = 3;
@@ -323,6 +325,7 @@ Requirements:
 - Write every learner-facing explanation in natural Korean: meaning, keyword_meaning, example_meaning, each extra_examples meaning, both usage_situations, tone_tip, ai_explanation, and quiz.question_ko. English may appear only when quoting the expression or an example phrase; never write these fields entirely in English.
 - Avoid profanity, sexual content, hate, violence, medical/legal/financial advice, and content unsuitable for users aged 14+.
 - Do not use any excluded keyword/core expression listed below.
+- Variants of an excluded expression count as the same keyword and will be rejected: adding or dropping someone/something/one's/your, a leading a/an/the/be, brackets, or hyphens does not make it new.
 
 Excluded normalized keywords:
 ${exclusionList || '(none)'}`;
@@ -703,6 +706,11 @@ Deno.serve(async (request) => {
     }
 
     const existingContents = await loadAndBackfillExistingContents(supabase);
+    // Same key expression = always rejected, including variants such as "make up one's mind" /
+    // "make up your mind" or "turn something down" / "turn down" (see keywordKey).
+    const existingKeywordKeys = new Set(
+      existingContents.map((content) => keywordKey(content.keyword)).filter(Boolean)
+    );
     const existingKeywords = new Set(
       existingContents
         .map((content) => content.normalized_keyword || normalizeKeyword(content.keyword ?? ''))
@@ -752,11 +760,17 @@ Deno.serve(async (request) => {
 
         const candidate = structurallyValidCandidates[index];
         const normalizedKeyword = normalizeKeyword(candidate.keyword);
+        const candidateKeywordKey = keywordKey(candidate.keyword);
         const normalizedSentence = normalizeSentence(candidate.sentence);
 
         if (
+          candidateKeywordKey === '' ||
           existingKeywords.has(normalizedKeyword) ||
-          accepted.some((item) => item.normalized_keyword === normalizedKeyword)
+          existingKeywordKeys.has(candidateKeywordKey) ||
+          accepted.some(
+            (item) =>
+              item.normalized_keyword === normalizedKeyword || keywordKey(item.keyword) === candidateKeywordKey
+          )
         ) {
           rejectionCounts.keyword += 1;
           continue;

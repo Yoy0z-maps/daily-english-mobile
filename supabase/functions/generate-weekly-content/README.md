@@ -58,7 +58,13 @@ curl -X POST \
   -d '{"scheduledFor":"2026-08-17","source":"manual"}'
 ```
 
-같은 날짜로 다시 호출해도 완료된 생성 작업을 재사용합니다. 후보는 한 번에 20개씩 최대 3회 생성하며, 키워드가 같거나 예문 임베딩 코사인 유사도가 기준값 이상이면 제외합니다. 최종 통과 항목이 8개 미만이면 릴리스를 만들지 않고 해당 실행을 `failed`로 기록합니다.
+같은 날짜로 다시 호출해도 완료된 생성 작업을 재사용합니다. 후보는 한 번에 20개씩 최대 3회 생성하며, 다음 후보는 제외합니다.
+
+- 키워드가 기존 콘텐츠(`rejected` 제외)나 같은 회차의 통과 후보와 같으면 유사도와 관계없이 무조건 제외합니다. 비교는 `_shared/content/keywordKey.ts`의 키로 하므로 `make up one's mind`/`make up your mind`, `turn something down`/`turn down`, `heads-up`/`heads up`, `a good deal`/`good deal`, `be tied up with`/`tied up with` 같은 변형도 같은 키워드로 봅니다.
+- 문장이 같거나 예문 임베딩 코사인 유사도가 기준값 이상인 후보
+- 학습자용 설명(뜻, 사용 상황, Speaking tip, AI 설명, 퀴즈 질문)에 한글이 없는 후보
+
+최종 통과 항목이 8개 미만이면 릴리스를 만들지 않고 해당 실행을 `failed`로 기록합니다.
 
 ## 5. 검수 및 게시
 
