@@ -388,6 +388,13 @@ verify_jwt = false
 [functions.delete-account]
 verify_jwt = true
 
+# Called by pg_net/pg_cron with the x-cron-secret header (PRD 9).
+[functions.generate-content-audio]
+verify_jwt = false
+
+[functions.backfill-content-audios]
+verify_jwt = false
+
 # [edge_runtime.secrets]
 # secret_key = "env(SECRET_VALUE)"
 
