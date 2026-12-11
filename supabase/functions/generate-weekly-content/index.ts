@@ -108,7 +108,12 @@ const contentSchema = {
             type: 'array',
             minItems: 2,
             maxItems: 2,
-            items: { type: 'string', minLength: 2, maxLength: 120 }
+            items: {
+              type: 'string',
+              minLength: 2,
+              maxLength: 120,
+              description: 'A situation where the expression fits, written in Korean.'
+            }
           },
           extra_examples: {
             type: 'array',
@@ -124,8 +129,18 @@ const contentSchema = {
               }
             }
           },
-          tone_tip: { type: 'string', minLength: 3, maxLength: 300 },
-          ai_explanation: { type: 'string', minLength: 10, maxLength: 600 },
+          tone_tip: {
+            type: 'string',
+            minLength: 3,
+            maxLength: 300,
+            description: 'Speaking tip on nuance and tone, written in Korean. English only when quoting the expression.'
+          },
+          ai_explanation: {
+            type: 'string',
+            minLength: 10,
+            maxLength: 600,
+            description: 'Explanation of how to reuse the expression, written in Korean. English only when quoting.'
+          },
           quiz: {
             type: 'object',
             additionalProperties: false,
@@ -305,6 +320,7 @@ Requirements:
 - Do not force business follow-ups into Daily, Travel, or OPIc examples. Match the learning level and category, and avoid using the same sentence template across items.
 - Before returning an item, compare all four sentences (sentence, example, and the two extra_examples). Rewrite repeats and near-paraphrases, and verify that both translations match their own English sentence.
 - Korean meanings must be concise and idiomatic.
+- Write every learner-facing explanation in natural Korean: meaning, keyword_meaning, example_meaning, each extra_examples meaning, both usage_situations, tone_tip, ai_explanation, and quiz.question_ko. English may appear only when quoting the expression or an example phrase; never write these fields entirely in English.
 - Avoid profanity, sexual content, hate, violence, medical/legal/financial advice, and content unsuitable for users aged 14+.
 - Do not use any excluded keyword/core expression listed below.
 
@@ -392,7 +408,23 @@ const createEmbeddings = async (inputs: string[]) => {
   return embeddings;
 };
 
+// Learner-facing explanations are shown to Korean learners as-is, so each must contain Hangul.
+const HANGUL_PATTERN = /[\uAC00-\uD7A3]/;
+const hasKorean = (value: unknown) => typeof value === 'string' && HANGUL_PATTERN.test(value);
+
+const hasKoreanExplanations = (candidate: GeneratedCandidate) =>
+  hasKorean(candidate.meaning) &&
+  hasKorean(candidate.keyword_meaning) &&
+  hasKorean(candidate.example_meaning) &&
+  hasKorean(candidate.tone_tip) &&
+  hasKorean(candidate.ai_explanation) &&
+  Array.isArray(candidate.usage_situations) &&
+  candidate.usage_situations.every(hasKorean) &&
+  Array.isArray(candidate.extra_examples) &&
+  candidate.extra_examples.every((item) => hasKorean(item?.meaning));
+
 const isValidCandidate = (candidate: GeneratedCandidate) =>
+  hasKoreanExplanations(candidate) &&
   typeof candidate.sentence === 'string' &&
   typeof candidate.meaning === 'string' &&
   typeof candidate.keyword === 'string' &&

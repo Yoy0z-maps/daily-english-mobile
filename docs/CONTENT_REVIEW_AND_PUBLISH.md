@@ -80,10 +80,10 @@ order by release_position;
 - `meaning`: 영어 문장의 의미를 자연스러운 한국어로 전달하는가?
 - `keyword`, `keyword_meaning`: 핵심 표현과 뜻이 문장에 맞는가?
 - `example`, `example_meaning`: 핵심 표현이 자연스럽게 사용됐는가?
-- `usage_situations`: 두 상황이 구체적이고 서로 의미가 있는가?
+- `usage_situations`: 두 상황이 구체적이고 서로 의미가 있는가? 한국어로 작성됐는가?
 - `extra_examples`: 두 예문과 번역이 자연스러운가?
-- `tone_tip`: 존댓말, 친근함, 격식 등 어조 설명이 정확한가?
-- `ai_explanation`: 학습자에게 도움이 되고 사실과 다른 설명이 없는가?
+- `tone_tip`: 존댓말, 친근함, 격식 등 어조 설명이 정확한가? 한국어로 작성됐는가? (앱의 Speaking tip에 그대로 표시됩니다)
+- `ai_explanation`: 학습자에게 도움이 되고 사실과 다른 설명이 없는가? 한국어로 작성됐는가?
 - `quiz`: 정답이 하나뿐이고 오답 3개가 명백한 오답인가?
 - `level`, `category`: 난이도와 분류가 적절한가?
 - 14세 이상 이용자에게 부적절한 욕설·성적·혐오·과도한 폭력 표현이 없는가?
