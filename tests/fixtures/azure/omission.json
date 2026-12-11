@@ -1,0 +1,205 @@
+{
+  "RecognitionStatus": "Success",
+  "Offset": 2900000,
+  "Duration": 15600000,
+  "DisplayText": "Let's narrow our options.",
+  "SNR": 40.855083,
+  "NBest": [
+    {
+      "Confidence": 0.98722607,
+      "Lexical": "let's narrow our options",
+      "ITN": "let's narrow our options",
+      "MaskedITN": "let's narrow our options",
+      "Display": "Let's narrow our options.",
+      "AccuracyScore": 77,
+      "FluencyScore": 100,
+      "CompletenessScore": 80,
+      "PronScore": 82.2,
+      "Words": [
+        {
+          "Word": "let's",
+          "Offset": 2900000,
+          "Duration": 3100000,
+          "Confidence": 0,
+          "AccuracyScore": 100,
+          "ErrorType": "None",
+          "Syllables": [
+            {
+              "Syllable": "lɛts",
+              "Grapheme": "let's",
+              "Offset": 2900000,
+              "Duration": 3100000,
+              "AccuracyScore": 100
+            }
+          ],
+          "Phonemes": [
+            {
+              "Phoneme": "l",
+              "Offset": 2900000,
+              "Duration": 1600000,
+              "AccuracyScore": 100
+            },
+            {
+              "Phoneme": "ɛ",
+              "Offset": 4600000,
+              "Duration": 400000,
+              "AccuracyScore": 100
+            },
+            {
+              "Phoneme": "t",
+              "Offset": 5100000,
+              "Duration": 300000,
+              "AccuracyScore": 100
+            },
+            {
+              "Phoneme": "s",
+              "Offset": 5500000,
+              "Duration": 500000,
+              "AccuracyScore": 100
+            }
+          ]
+        },
+        {
+          "Word": "narrow",
+          "Offset": 6100000,
+          "Duration": 4000000,
+          "Confidence": 0,
+          "AccuracyScore": 100,
+          "ErrorType": "None",
+          "Syllables": [
+            {
+              "Syllable": "nɛ",
+              "Grapheme": "nar",
+              "Offset": 6100000,
+              "Duration": 1700000,
+              "AccuracyScore": 100
+            },
+            {
+              "Syllable": "ɹoʊ",
+              "Grapheme": "row",
+              "Offset": 7900000,
+              "Duration": 2200000,
+              "AccuracyScore": 100
+            }
+          ],
+          "Phonemes": [
+            {
+              "Phoneme": "n",
+              "Offset": 6100000,
+              "Duration": 500000,
+              "AccuracyScore": 100
+            },
+            {
+              "Phoneme": "ɛɹ",
+              "Offset": 6700000,
+              "Duration": 2300000,
+              "AccuracyScore": 100
+            },
+            {
+              "Phoneme": "oʊ",
+              "Offset": 9100000,
+              "Duration": 1000000,
+              "AccuracyScore": 100
+            }
+          ]
+        },
+        {
+          "Word": "down",
+          "Offset": 0,
+          "Duration": 0,
+          "Confidence": 0,
+          "AccuracyScore": 0,
+          "ErrorType": "Omission",
+          "Phonemes": []
+        },
+        {
+          "Word": "our",
+          "Offset": 10200000,
+          "Duration": 1600000,
+          "Confidence": 0,
+          "AccuracyScore": 94,
+          "ErrorType": "None",
+          "Syllables": [
+            {
+              "Syllable": "ɑɹ",
+              "Grapheme": "our",
+              "Offset": 10200000,
+              "Duration": 1600000,
+              "AccuracyScore": 91
+            }
+          ],
+          "Phonemes": [
+            {
+              "Phoneme": "ɑɹ",
+              "Offset": 10200000,
+              "Duration": 1600000,
+              "AccuracyScore": 91
+            }
+          ]
+        },
+        {
+          "Word": "options",
+          "Offset": 11900000,
+          "Duration": 6600000,
+          "Confidence": 0,
+          "AccuracyScore": 91,
+          "ErrorType": "None",
+          "Syllables": [
+            {
+              "Syllable": "ɑp",
+              "Grapheme": "op",
+              "Offset": 11900000,
+              "Duration": 1300000,
+              "AccuracyScore": 91
+            },
+            {
+              "Syllable": "ʃənz",
+              "Grapheme": "tions",
+              "Offset": 13300000,
+              "Duration": 5200000,
+              "AccuracyScore": 91
+            }
+          ],
+          "Phonemes": [
+            {
+              "Phoneme": "ɑ",
+              "Offset": 11900000,
+              "Duration": 500000,
+              "AccuracyScore": 91
+            },
+            {
+              "Phoneme": "p",
+              "Offset": 12500000,
+              "Duration": 700000,
+              "AccuracyScore": 91
+            },
+            {
+              "Phoneme": "ʃ",
+              "Offset": 13300000,
+              "Duration": 700000,
+              "AccuracyScore": 91
+            },
+            {
+              "Phoneme": "ə",
+              "Offset": 14100000,
+              "Duration": 500000,
+              "AccuracyScore": 91
+            },
+            {
+              "Phoneme": "n",
+              "Offset": 14700000,
+              "Duration": 1300000,
+              "AccuracyScore": 91
+            },
+            {
+              "Phoneme": "z",
+              "Offset": 16100000,
+              "Duration": 2400000,
+              "AccuracyScore": 91
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

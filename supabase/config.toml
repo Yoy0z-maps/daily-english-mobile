@@ -395,6 +395,12 @@ verify_jwt = false
 [functions.backfill-content-audios]
 verify_jwt = false
 
+[functions.assess-pronunciation]
+verify_jwt = true
+
+[functions.admob-reward-callback]
+verify_jwt = false
+
 # [edge_runtime.secrets]
 # secret_key = "env(SECRET_VALUE)"
 
