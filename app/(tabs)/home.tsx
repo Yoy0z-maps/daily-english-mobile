@@ -24,6 +24,7 @@ import type { AppTheme } from '@/theme/colors';
 import { useThemeColors } from '@/theme/useThemeColors';
 import { reloadAllWidgets } from '@/widget/reloadWidgets';
 import { saveWidgetExpressionData } from '@/widget/saveWidgetExpressionData';
+import { useStopAudioOnBlur } from '@/speech/useStopAudioOnBlur';
 
 // const FREE_HISTORY_DAYS = 3; // TODO: 이전 문장 프리미엄 제한 재활성화 시 주석 해제
 
@@ -55,6 +56,7 @@ type HistoryItem = { expressionId: number; daysAgo: number };
 
 export default function HomeScreen() {
   const colors = useThemeColors();
+  useStopAudioOnBlur();
   const styles = createStyles(colors);
   const {
     expressions,
@@ -247,6 +249,7 @@ export default function HomeScreen() {
           onFavoritePress={() => setCategoryModalExpressionId(expression.id)}
           showSaveControls={false}
           cardPressEnabled={false}
+          audioEnabled
           detailLabel="오늘 문장 자세히 보기"
           onOpenDetail={() =>
             router.push({

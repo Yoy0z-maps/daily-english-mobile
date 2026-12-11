@@ -135,6 +135,18 @@ module.exports = {
       "expo-router",
       "expo-notifications",
       "expo-apple-authentication",
+      [
+        "expo-audio",
+        {
+          // Pronunciation assessment records only while the user holds the record button (PRD 5.4).
+          microphonePermission:
+            "영어 문장을 직접 발음하고 발음 평가를 받기 위해 마이크를 사용합니다.",
+          recordAudioAndroid: true,
+          // Audio stops when the app leaves the foreground, so no background modes or services.
+          enableBackgroundPlayback: false,
+          enableBackgroundRecording: false,
+        },
+      ],
       ...GOOGLE_SIGN_IN_PLUGINS,
       [
         "react-native-google-mobile-ads",

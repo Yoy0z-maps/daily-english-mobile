@@ -24,6 +24,22 @@ async function initialize(): Promise<AnalyticsSDK | null> {
   return initialization;
 }
 
+type AnalyticsParams = Record<string, string | number | boolean>;
+let eventQueue: Promise<void> = Promise.resolve();
+
+/** Feature events (PRD 17). Never pass user-entered text or identifiers. */
+export function logAnalyticsEvent(name: string, params: AnalyticsParams = {}) {
+  eventQueue = eventQueue
+    .then(async () => {
+      const sdk = await initialize();
+      if (!sdk) return;
+      await sdk.logEvent(sdk.getAnalytics(), name, params);
+    })
+    .catch(() => {
+      console.warn(`Firebase Analytics 이벤트(${name}) 기록에 실패했습니다.`);
+    });
+}
+
 export function AnalyticsProvider({ children }: PropsWithChildren) {
   // Route templates exclude expression IDs, query strings and user-entered data.
   const screen = useSegments().join('/') || 'index';

@@ -7,6 +7,11 @@ import { PremiumLockCard } from "@/components/PremiumLockCard";
 import { SaveToCategoryModal } from "@/components/SaveToCategoryModal";
 import { getExtraExamples } from "@/content/extraExamples";
 import { useContent } from "@/content/ContentProvider";
+import { AudioPlayButton } from "@/speech/components/AudioPlayButton";
+import { speechCopy } from "@/speech/copy";
+import { PlaybackRateButton } from "@/speech/components/PlaybackRateButton";
+import { resolveAudio } from "@/speech/audioSelection";
+import { useStopAudioOnBlur } from "@/speech/useStopAudioOnBlur";
 import { selectIsExpressionSaved, useAppStore } from "@/store/useAppStore";
 import type { AppTheme } from "@/theme/colors";
 import { useThemeColors } from "@/theme/useThemeColors";
@@ -62,6 +67,7 @@ export default function ExpressionDetailScreen() {
   const { expressions, getExpressionById } = useContent();
   const params = useLocalSearchParams<{ id: string }>();
   const [isCategoryModalVisible, setIsCategoryModalVisible] = useState(false);
+  useStopAudioOnBlur();
   const id = Number(params.id ?? 0);
   const expression = getExpressionById(id) ?? expressions[0];
   const isFavorite = useAppStore((state) =>
@@ -88,7 +94,19 @@ export default function ExpressionDetailScreen() {
           expression={expression}
           isFavorite={isFavorite}
           onFavoritePress={() => setIsCategoryModalVisible(true)}
+          audioEnabled
         />
+
+        {resolveAudio(expression, "sentence", "female").state !== "hidden" ? (
+          <View style={styles.detailCard}>
+            <Text style={styles.sectionKicker}>{speechCopy.detail.kicker}</Text>
+            <Text style={styles.sectionTitle}>{speechCopy.detail.title}</Text>
+            <View style={styles.listenRow}>
+              <AudioPlayButton expression={expression} target="sentence" variant="pill" />
+              <PlaybackRateButton />
+            </View>
+          </View>
+        ) : null}
 
         <View style={styles.detailCard}>
           <Text style={styles.sectionKicker}>Usage</Text>
@@ -201,6 +219,13 @@ const createStyles = (colors: AppTheme) =>
       gap: 16,
       padding: 20,
       paddingBottom: 36,
+    },
+    listenRow: {
+      alignItems: "center",
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 10,
+      marginTop: 14,
     },
     detailCard: {
       backgroundColor: colors.surface,

@@ -9,6 +9,7 @@ import {
 } from 'react';
 
 import { supabase } from '@/lib/supabase';
+import { getAudioTargets, parseContentAudios } from '@/speech/audioSelection';
 import type { EnglishExpression, ExpressionCategory } from '@/types/expression';
 
 const VALID_CATEGORIES = new Set<ExpressionCategory>([
@@ -21,6 +22,7 @@ const VALID_CATEGORIES = new Set<ExpressionCategory>([
 const VALID_LEVELS = new Set<EnglishExpression['level']>(['A2', 'B1', 'B2', 'C1']);
 
 type ContentRow = {
+  id: number;
   content_index: number | null;
   sentence: string;
   meaning: string;
@@ -34,6 +36,7 @@ type ContentRow = {
   extra_examples: unknown;
   tone_tip: string | null;
   ai_explanation: string | null;
+  content_audios?: unknown;
 };
 
 type ContentContextValue = {
@@ -85,6 +88,9 @@ const toExpression = (row: ContentRow): EnglishExpression | null => {
 
   return {
     id: Math.trunc(row.content_index),
+    contentId: row.id,
+    audios: parseContentAudios(row.content_audios),
+    audioTargets: getAudioTargets(row),
     sentence: row.sentence.trim(),
     meaning: row.meaning.trim(),
     keyword: row.keyword?.trim() || row.sentence.trim(),
@@ -109,7 +115,7 @@ export function ContentProvider({ children }: PropsWithChildren) {
     const { data, error } = await supabase
       .from('contents')
       .select(
-        'content_index, sentence, meaning, keyword, keyword_meaning, example, example_meaning, level, category, usage_situations, extra_examples, tone_tip, ai_explanation'
+        'id, content_index, sentence, meaning, keyword, keyword_meaning, example, example_meaning, level, category, usage_situations, extra_examples, tone_tip, ai_explanation, content_audios(target, voice_key, audio_path, audio_status, audio_version)'
       )
       .eq('status', 'published')
       .order('content_index', { ascending: true });

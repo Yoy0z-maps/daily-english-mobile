@@ -7,6 +7,8 @@ import { signOutSocialSession } from '@/auth/socialAuth';
 import { StreakCard } from '@/components/StreakCard';
 import { requestReminderPermission, supportsStudyReminders } from '@/notifications/studyReminders';
 import { supabase } from '@/lib/supabase';
+import { useStopAudioOnBlur } from '@/speech/useStopAudioOnBlur';
+import { VoicePreferenceRow } from '@/speech/components/VoicePreferenceRow';
 import { useAppStore } from '@/store/useAppStore';
 import { openFeedbackPage, openStoreReviewPage } from '@/support/appReview';
 import { useLearningSync } from '@/sync/LearningSyncProvider';
@@ -38,6 +40,7 @@ const getProviderSummary = (session: ReturnType<typeof useAuth>['session']) => {
 export default function SettingsScreen() {
   const colors = useThemeColors();
   const styles = createStyles(colors);
+  useStopAudioOnBlur();
   const { session } = useAuth();
   const { status: syncStatus, errorMessage: syncErrorMessage, lastSyncedAt, syncNow } = useLearningSync();
   const [isSigningOut, setIsSigningOut] = useState(false);
@@ -217,6 +220,7 @@ export default function SettingsScreen() {
               thumbColor={notificationsEnabled ? colors.primary : '#FFFFFF'}
             />
           </View>
+          <VoicePreferenceRow />
         </View>
 
         <View style={styles.section}>

@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { AudioPlayButton } from '@/speech/components/AudioPlayButton';
 import type { AppTheme } from '@/theme/colors';
 import { useThemeColors } from '@/theme/useThemeColors';
 import type { EnglishExpression } from '@/types/expression';
@@ -15,6 +16,8 @@ type ExpressionCardProps = {
   showSaveControls?: boolean;
   cardPressEnabled?: boolean;
   detailLabel?: string;
+  /** Shows sentence, key expression and example play buttons (D-12). */
+  audioEnabled?: boolean;
 };
 
 export const ExpressionCard = ({
@@ -26,7 +29,8 @@ export const ExpressionCard = ({
   saveLabel,
   showSaveControls = true,
   cardPressEnabled = true,
-  detailLabel = '자세히 보기'
+  detailLabel = '자세히 보기',
+  audioEnabled = false
 }: ExpressionCardProps) => {
   const colors = useThemeColors();
   const styles = createStyles(colors, compact, isFavorite);
@@ -43,29 +47,38 @@ export const ExpressionCard = ({
             <Text style={styles.levelText}>{expression.level}</Text>
           </View>
         </View>
-        {showSaveControls ? (
-          <Pressable style={styles.saveIconButton} onPress={onFavoritePress} disabled={!onFavoritePress}>
-            <Ionicons
-              color={isFavorite ? '#FFFFFF' : colors.primary}
-              name={isFavorite ? 'bookmark' : 'bookmark-outline'}
-              size={19}
-            />
-          </Pressable>
-        ) : null}
+        <View style={styles.headerActions}>
+          {audioEnabled ? <AudioPlayButton expression={expression} target="sentence" variant="icon" /> : null}
+          {showSaveControls ? (
+            <Pressable style={styles.saveIconButton} onPress={onFavoritePress} disabled={!onFavoritePress}>
+              <Ionicons
+                color={isFavorite ? '#FFFFFF' : colors.primary}
+                name={isFavorite ? 'bookmark' : 'bookmark-outline'}
+                size={19}
+              />
+            </Pressable>
+          ) : null}
+        </View>
       </View>
 
       <Text style={styles.sentence}>{expression.sentence}</Text>
       <Text style={styles.meaning}>{expression.meaning}</Text>
 
       <View style={styles.keywordBox}>
-        <Text style={styles.keywordLabel}>KEY EXPRESSION</Text>
+        <View style={styles.boxHeader}>
+          <Text style={styles.keywordLabel}>KEY EXPRESSION</Text>
+          {audioEnabled ? <AudioPlayButton expression={expression} target="keyword" variant="mini" /> : null}
+        </View>
         <Text style={styles.keyword}>{expression.keyword}</Text>
         <Text style={styles.keywordMeaning}>{expression.keywordMeaning}</Text>
       </View>
 
       {!compact && (
         <View style={styles.exampleBox}>
-          <Text style={styles.example}>{expression.example}</Text>
+          <View style={styles.exampleHeader}>
+            <Text style={[styles.example, styles.exampleText]}>{expression.example}</Text>
+            {audioEnabled ? <AudioPlayButton expression={expression} target="example" variant="mini" /> : null}
+          </View>
           <Text style={styles.exampleMeaning}>{expression.exampleMeaning}</Text>
         </View>
       )}
@@ -103,6 +116,12 @@ const createStyles = (colors: AppTheme, compact: boolean, isFavorite: boolean) =
     badgeRow: {
       flexDirection: 'row',
       gap: 8
+    },
+    boxHeader: {
+      alignItems: 'center',
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      minHeight: 20
     },
     badgeText: {
       color: colors.primary,
@@ -151,6 +170,14 @@ const createStyles = (colors: AppTheme, compact: boolean, isFavorite: boolean) =
       marginTop: 16,
       padding: 15
     },
+    exampleHeader: {
+      alignItems: 'flex-start',
+      flexDirection: 'row',
+      gap: 8
+    },
+    exampleText: {
+      flex: 1
+    },
     exampleMeaning: {
       color: colors.textMuted,
       fontSize: 14,
@@ -167,6 +194,11 @@ const createStyles = (colors: AppTheme, compact: boolean, isFavorite: boolean) =
       color: isFavorite ? colors.primary : '#FFFFFF',
       fontSize: 14,
       fontWeight: '900'
+    },
+    headerActions: {
+      alignItems: 'center',
+      flexDirection: 'row',
+      gap: 8
     },
     header: {
       alignItems: 'center',
