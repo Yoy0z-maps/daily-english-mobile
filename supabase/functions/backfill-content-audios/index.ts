@@ -6,9 +6,24 @@ import { isTtsTarget, isVoiceKey } from '../_shared/tts/normalizeTtsText.ts';
 
 // Stop starting new work well before the Edge Function wall-clock limit.
 const TIME_BUDGET_MS = 100_000;
+// A release still unannounced this long after publishing gets a "check audio" notification.
+const RELEASE_NOTIFY_OVERDUE_MINUTES = 360;
 
 type JobRow = { content_id: number; target: string; voice_key: string };
 type ObsoleteRow = JobRow & { audio_path: string | null };
+type ServiceClient = NonNullable<ReturnType<typeof createServiceClient>>;
+
+// Runs after retries, so a late release is reported with the audio state this run produced.
+const notifyOverdueReleases = async (supabase: ServiceClient) => {
+  const { data, error } = await supabase.rpc('notify_overdue_content_releases', {
+    p_min_age_minutes: RELEASE_NOTIFY_OVERDUE_MINUTES
+  });
+  if (error) {
+    console.warn('Overdue release notifications could not be sent', error.message);
+    return 0;
+  }
+  return typeof data === 'number' ? data : 0;
+};
 
 Deno.serve(async (request) => {
   const startedAt = Date.now();
@@ -33,7 +48,8 @@ Deno.serve(async (request) => {
 
   try {
     if (!(await isTtsEnabled(supabase))) {
-      return jsonResponse({ success: true, skipped: 'tts_disabled' });
+      const notifiedReleases = await notifyOverdueReleases(supabase);
+      return jsonResponse({ success: true, skipped: 'tts_disabled', notified_releases: notifiedReleases });
     }
 
     const { data: sync, error: syncError } = await supabase.rpc('sync_all_content_audio_rows');
@@ -83,6 +99,7 @@ Deno.serve(async (request) => {
     const { data: remaining, error: remainingError } = await supabase.rpc('list_content_audio_jobs', { p_limit: 1 });
     if (remainingError) throw new Error(remainingError.message);
     const hasMore = stoppedEarly || (remaining ?? []).length > 0;
+    const notifiedReleases = hasMore ? 0 : await notifyOverdueReleases(supabase);
 
     return jsonResponse({
       success: true,
@@ -91,6 +108,7 @@ Deno.serve(async (request) => {
       obsoleted_rows: (sync as { obsoleted?: number } | null)?.obsoleted ?? 0,
       removed_files: obsoletePaths.length,
       failures,
+      notified_releases: notifiedReleases,
       has_more: hasMore
     });
   } catch (error) {
