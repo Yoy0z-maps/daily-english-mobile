@@ -32,6 +32,7 @@ export const useAudioPlayerState = create<{ activeKey: string | null; status: Pl
 const loadExpoAudio = () => require('expo-audio') as ExpoAudioModule;
 
 let player: AudioPlayer | null = null;
+let lastSessionReleaseAt = 0;
 let playbackModeReady: Promise<void> | null = null;
 let appStateSubscription: NativeEventSubscription | null = null;
 let requestSequence = 0;
@@ -62,6 +63,10 @@ const getPlayer = async () => {
     player = loadExpoAudio().createAudioPlayer(null, { updateInterval: 250 });
     player.addListener('playbackStatusUpdate', (status) => {
       // Only a finished playback resets the state; a newer request that is still loading keeps its state.
+      if (status.didJustFinish) {
+        // expo-audio also releases the session 0.1 s after a playback ends.
+        lastSessionReleaseAt = Date.now();
+      }
       if (status.didJustFinish && useAudioPlayerState.getState().status === 'playing') {
         useAudioPlayerState.setState({ activeKey: null, status: 'idle' });
       }
@@ -81,7 +86,11 @@ const getPlayer = async () => {
 export const stopAudio = () => {
   requestSequence += 1;
   try {
-    player?.pause();
+    if (player) {
+      player.pause();
+      // pause() makes expo-audio release the session 0.1 s later (see releasePlaybackForRecording).
+      lastSessionReleaseAt = Date.now();
+    }
   } catch {
     // The player may already be released by the OS; the next play recreates the state.
   }
@@ -92,14 +101,21 @@ export const stopAudio = () => {
 
 // expo-audio deactivates the iOS audio session 0.1 s after pause() (unless something is playing).
 // Opening the microphone inside that window lets the late deactivation shut the recording down.
-const SESSION_RELEASE_WAIT_MS = 300;
+const SESSION_RELEASE_WAIT_MS = 250;
 
-/** Stops playback and waits until expo-audio has released the session, before the microphone opens. */
+/**
+ * Before the microphone opens: stops playback if any is going on, then waits only for what is left
+ * of expo-audio's delayed release (usually nothing when the last playback ended a while ago).
+ */
 export const releasePlaybackForRecording = async () => {
-  const hadPlayer = player !== null;
-  stopAudio();
-  if (hadPlayer) {
-    await new Promise((resolve) => setTimeout(resolve, SESSION_RELEASE_WAIT_MS));
+  if (!player) return;
+  const { status } = useAudioPlayerState.getState();
+  if (status === 'playing' || status === 'loading' || player.playing) {
+    stopAudio();
+  }
+  const wait = lastSessionReleaseAt + SESSION_RELEASE_WAIT_MS - Date.now();
+  if (wait > 0) {
+    await new Promise((resolve) => setTimeout(resolve, wait));
   }
 };
 

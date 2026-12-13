@@ -153,21 +153,30 @@ export class PronunciationRecorder {
     this.receivedSamples = 0;
     this.limitReached = false;
 
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    const firstBuffer = new Promise<boolean>((resolve) => {
-      this.firstBuffer = () => resolve(true);
-      timer = setTimeout(() => resolve(false), FIRST_BUFFER_TIMEOUT_MS);
-    });
+    let received = false;
+    let wake: (() => void) | null = null;
+    this.firstBuffer = () => {
+      received = true;
+      wake?.();
+    };
 
     this.subscription = stream.addListener('audioStreamBuffer', (buffer: StreamBuffer) => this.handleBuffer(buffer));
     this.active = true;
     await stream.start();
     this.sourceRate = stream.sampleRate || TARGET_SAMPLE_RATE;
 
-    const flowing = await firstBuffer;
-    if (timer) clearTimeout(timer);
+    // The timeout counts from the moment the session is up: activating it can be slow on devices
+    // (Bluetooth route changes), and that must not look like a dead input.
+    if (!received) {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      await new Promise<void>((resolve) => {
+        wake = resolve;
+        timer = setTimeout(resolve, FIRST_BUFFER_TIMEOUT_MS);
+      });
+      clearTimeout(timer);
+    }
     this.firstBuffer = null;
-    return flowing;
+    return received;
   }
 
   private handleBuffer(buffer: StreamBuffer) {

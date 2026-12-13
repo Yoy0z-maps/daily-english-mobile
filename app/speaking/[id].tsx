@@ -334,7 +334,7 @@ export default function SpeakingScreen() {
   };
 
   const openRecorder = async () => {
-    stopAudio();
+    // Playback is stopped by the recorder itself, timed against expo-audio's session release.
 
     let permission = await getMicrophonePermission();
     if (permission === 'undetermined') {
