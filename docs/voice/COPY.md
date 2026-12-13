@@ -108,6 +108,7 @@
 | `record.idle_hint` | 버튼을 누르고 문장을 소리 내어 읽어 주세요 |
 | `record.idle_sub` | 최대 10초까지 녹음돼요 |
 | `record.remaining` | {n}초 남음 |
+| `record.preparing` | 마이크 준비 중 |
 | `record.stop` | 정지 |
 | `record.cancel` | 녹음 취소 |
 | `record.play_mine` | 내 녹음 듣기 |

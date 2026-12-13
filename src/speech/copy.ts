@@ -109,6 +109,7 @@ export const assessCopy = {
     idleHint: '버튼을 누르고 문장을 소리 내어 읽어 주세요',
     idleSub: '최대 10초까지 녹음돼요',
     remaining: (n: number) => `${n}초 남음`,
+    preparing: '마이크 준비 중',
     stop: '정지',
     cancel: '녹음 취소',
     playMine: '내 녹음 듣기',

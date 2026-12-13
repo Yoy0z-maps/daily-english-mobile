@@ -616,7 +616,6 @@ export default function SpeakingScreen() {
         );
 
       case 'requesting_permission':
-      case 'starting':
         return (
           <View style={[styles.panel, styles.panelCentered]}>
             <ActivityIndicator color={colors.primary} />
@@ -635,19 +634,23 @@ export default function SpeakingScreen() {
           </View>
         );
 
+      // While the microphone opens (about 0.3 s) the recording layout is already shown, so the tap
+      // answers at once; only the label says it is not listening yet (R-132).
+      case 'starting':
       case 'recording': {
+        const preparing = phase === 'starting';
         const radius = (COUNTDOWN_SIZE - COUNTDOWN_STROKE) / 2;
         const circumference = 2 * Math.PI * radius;
         const progress = Math.min(elapsedMs / MAX_RECORDING_MS, 1);
-        const announce = remainingSeconds === 5 || remainingSeconds === 3 || remainingSeconds === 0;
+        const announce = !preparing && (remainingSeconds === 5 || remainingSeconds === 3 || remainingSeconds === 0);
         return (
           <View style={[styles.panel, styles.panelCentered]}>
             <Text
               style={styles.countdownText}
               accessibilityLiveRegion={announce ? 'polite' : 'none'}
-              accessibilityLabel={speechCopy.a11y.remaining(remainingSeconds)}
+              accessibilityLabel={preparing ? assessCopy.record.preparing : speechCopy.a11y.remaining(remainingSeconds)}
             >
-              {assessCopy.record.remaining(remainingSeconds)}
+              {preparing ? assessCopy.record.preparing : assessCopy.record.remaining(remainingSeconds)}
             </Text>
             <View style={styles.countdown}>
               <Svg width={COUNTDOWN_SIZE} height={COUNTDOWN_SIZE} style={StyleSheet.absoluteFill}>
