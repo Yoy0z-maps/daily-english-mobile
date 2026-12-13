@@ -3,7 +3,7 @@
 | 항목 | 내용 |
 |---|---|
 | 프로젝트명 | 오늘의 문장 (Daily English Sentence) |
-| 문서 버전 | v1.14 |
+| 문서 버전 | v1.15 |
 | 작성일 | 2026-12-11 |
 | 이전 버전 | v1.0 초안, v1.1 코드베이스 정합, v1.2~v1.9 결정·구현 반영 |
 | 부속 문서 | [`voice/UI_SPEC.md`](voice/UI_SPEC.md), [`voice/COPY.md`](voice/COPY.md), [`voice/PHONEME_GUIDE.md`](voice/PHONEME_GUIDE.md), [`voice/PRIVACY_AMENDMENT.md`](voice/PRIVACY_AMENDMENT.md) |
@@ -1667,6 +1667,18 @@ Firebase Analytics 이벤트로 수집한다. 기존 개인정보처리방침에
 | R-124 | 동의 시트의 바깥 영역·뒤로 가기·처리방침 링크는 응답 없이 닫는다. `speech_consent_result { agreed: false }`는 "동의하지 않음" 버튼만 보낸다 | 거부 의사와 단순 닫기를 구분한다 | 닫기도 거부로 집계 |
 | R-125 | 녹음 시작 전에 재생을 멈추고, 재생기가 있었다면 300ms 기다린 뒤 마이크를 연다. 첫 버퍼가 1.5초 안에 오지 않으면 한 번 다시 열고, 그래도 없으면 `record.failed`로 안내한다. 첫 버퍼가 올 때까지 스피너를 보여준다(`starting`) | expo-audio는 `pause()` 0.1초 뒤 오디오 세션을 비활성화한다. 원어민 음성을 들은 직후 녹음하면 이 비활성화가 녹음 세션을 꺼서 버퍼가 0개였다(카운트다운 정지, 10초 자동 종료 안 됨). 시뮬레이터에서 재현·수정 확인 | 재생기를 `keepAudioSessionActive`로 생성(다른 앱 음악의 볼륨이 계속 줄어든 채 남음) |
 | R-126 | 녹음 업로드는 `FormData`에 expo-file-system의 `File` 객체를 넣는다 | Expo SDK 52+는 전역 `fetch`를 Expo 구현으로 바꾸며, React Native의 `{ uri, name, type }` 파트를 지원하지 않는다(`Unsupported FormDataPart implementation`). 요청이 나가기 전에 실패해 `NETWORK_ERROR`로 보였다 | 바이트를 Blob으로 만들어 첨부 |
+| R-127 | 녹음 시작 대기는 R-125의 "재생기가 있으면 항상 300ms" 대신, 마지막 재생 정지·종료 뒤 250ms가 지나지 않았을 때 남은 시간만 기다린다. 재생 중이 아니면 `pause()`도 부르지 않는다. 첫 버퍼 1.5초 감시는 `start()`가 끝난 뒤부터 센다 | 시뮬레이터 측정에서 마이크 준비(`start()` 약 120ms + 첫 버퍼 약 100ms)는 220~250ms였고, 음성을 한 번이라도 들은 뒤에는 고정 300ms가 더해져 530~640ms였다. 바꾼 뒤 재생 직후 560ms, 재생 3초 뒤 220ms, 재생 중 480ms이며 모두 녹음이 정상 진행됐다. 실기기(iPhone 16 Pro)의 실제 말하기 화면에서는 탭부터 녹음 화면까지 바꾸기 전 290~620ms(음성을 들은 뒤 약 600ms), 바꾼 뒤 290~350ms(재생 중 탭 600ms)였다. 샘플레이트 48kHz 요청이나 녹음 오디오 모드 미리 켜기는 280ms 안팎으로 차이가 없었다. 실기기의 세션 활성화(블루투스 경로 전환 등)는 더 느릴 수 있어, 감시 시간이 그 시간에 쓰이지 않게 했다. 상세 화면에서 마이크를 미리 여는 방식은 녹음 표시등이 켜지고 배터리를 써서 택하지 않았다 | 말하기 화면 진입 때 `allowsRecording` 오디오 모드를 미리 켜기(재생 음량 경로가 바뀜). 실기기에서 체감 지연 확인 |
+
+### 22.10 출시 전 점검 (v1.15, 2.0.0)
+
+| ID | 정한 내용 | 이유 | 대안·확인 방법 |
+|---|---|---|---|
+| R-128 | 씬 라이프사이클 플러그인이 AppDelegate의 시작 블록을 옮길 때, 다른 플러그인이 넣은 `@generated` 블록(`FirebaseApp.configure()`)을 `didFinishLaunching`에 남긴다 | Firebase 플러그인은 dangerous mod라 먼저 실행되어 시작 블록 안에 `FirebaseApp.configure()`를 넣는데, 씬 플러그인이 이 블록을 통째로 바꾸면서 지웠다. 그 결과 iOS에서 `No app has been configured yet`이 나오고 Analytics가 기록되지 않았다(씬 전환을 넣은 1.0.5부터로 추정). Android는 자동 초기화라 영향 없음 | Firebase 콘솔에서 iOS 이벤트가 1.0.5 이후 비었는지 확인 |
+| R-129 | 위젯 확장의 빌드 번호(`CURRENT_PROJECT_VERSION`)를 앱의 `ios.buildNumber`와 같게 한다 | App Store Connect는 확장의 `CFBundleVersion`이 앱과 다르면 경고(ITMS-90473)를 보낸다. 지금까지는 1로 고정이었다 | 고정값 유지(경고만 받음) |
+| R-130 | 루트 레이아웃에 `ErrorBoundary`를 두어, 화면 렌더링 오류 때 앱이 꺼지지 않고 "다시 시도" 화면을 보여준다 | 릴리스 빌드에서 렌더링 오류는 앱 전체를 종료시킨다. 이 화면은 모든 Provider 바깥에서 그려지므로 테마 저장소만 읽는다. 타이머·네이티브 이벤트 콜백 안의 예외는 잡지 못한다 | 오류 수집(Crashlytics·Sentry) 도입 |
+| R-131 | 위젯 브리지는 저장 전에 `JSONSerialization.isValidJSONObject`로 검사하고, 실패하면 reject한다 | NaN 같은 값은 Objective-C 예외를 던지는데 Swift `do/catch`로 잡히지 않아 앱이 종료된다 | 없음 |
+| R-132 | 마이크가 열리는 동안(`starting`) 스피너 대신 녹음 화면을 바로 보여주고, 남은 시간 자리에 "마이크 준비 중"을 표시한다. 정지 버튼은 R-04에 따라 비활성이다 | 패널 전체가 스피너로 바뀌었다가 녹음 화면으로 다시 바뀌어, 0.3초여도 로딩으로 느껴졌다. 남은 시간을 미리 보여주면 녹음 전에 말을 시작해 앞부분이 잘릴 수 있어 문구로 구분한다 | 스피너 유지. 실기기에서 체감 확인 |
+
 
 ## 변경 이력
 
@@ -1681,6 +1693,7 @@ Firebase Analytics 이벤트로 수집한다. 기존 개인정보처리방침에
 | v1.6 | 2026-12-11 | 녹음 즉시 폐기(D-13)와 App Store·Play 신고 기준 확정, 최초 이용 시 음성 데이터 처리 동의(D-14, PA-10, `speech_consents`, `CONSENT_REQUIRED`) 추가. R-16·R-42·R-44를 결정으로 대체, R-78~R-83 추가 |
 | v1.7 | 2026-12-11 | Google TTS 인증을 API 키로 변경(D-15). 시크릿 `GOOGLE_SERVICE_ACCOUNT_JSON` → `GOOGLE_TTS_API_KEY`. R-84 추가 |
 | v1.8 | 2026-12-11 | Phase 0 결과 반영: Azure 응답 구조·IPA 기호(6.4), Insertion 미반환, 인식 문장 `Lexical`, TTS MP3 형식. R-85~R-87 추가 |
+| v1.15 | 2026-12-13 | 녹음 시작 지연 단축(R-127). 출시 전 점검 반영: iOS Firebase 초기화 복구, 위젯 빌드 번호, 루트 오류 화면, 위젯 브리지 검사(R-128~R-131), 마이크 준비 중 화면(R-132) |
 | v1.14 | 2026-12-13 | 녹음이 멈추는 문제(재생 직후 세션 비활성화)와 업로드 실패(Expo fetch의 FormData) 수정. R-125, R-126 추가 |
 | v1.13 | 2026-12-13 | Phase 4 구현 반영: 체크리스트, R-111~R-124 추가. 출시 버전을 2.0.0으로 변경 |
 | v1.12 | 2026-12-11 | Phase 3 구현 반영: DB 함수 목록(7.6), 응답 추가 항목(9.3), 체크리스트, 운영 문서(`VOICE_OPERATIONS.md`). 주간 생성 키워드 변형 중복 제외. R-100~R-110 추가 |
