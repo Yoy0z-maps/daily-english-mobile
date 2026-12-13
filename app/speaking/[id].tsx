@@ -80,6 +80,7 @@ type Phase =
   | 'consent_required'
   | 'idle'
   | 'requesting_permission'
+  | 'starting'
   | 'permission_denied'
   | 'recording'
   | 'recorded'
@@ -349,6 +350,8 @@ export default function SpeakingScreen() {
     setElapsedMs(0);
     setLevels(Array(LEVEL_BARS).fill(0));
     setCanStop(false);
+    // Opening the microphone waits for the audio session and the first buffer (R-125).
+    changePhase('starting');
     const recorder = new PronunciationRecorder({
       onLevel: (level) => setLevels((previous) => [...previous.slice(1), level]),
       onProgress: setElapsedMs,
@@ -613,6 +616,7 @@ export default function SpeakingScreen() {
         );
 
       case 'requesting_permission':
+      case 'starting':
         return (
           <View style={[styles.panel, styles.panelCentered]}>
             <ActivityIndicator color={colors.primary} />

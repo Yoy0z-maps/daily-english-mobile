@@ -186,11 +186,17 @@ export const submitAssessment = async (input: {
     return { ok: false, code: 'AUTH_REQUIRED', quota: null };
   }
 
+  // Expo's fetch (installed globally since SDK 52) does not read React Native's { uri, name, type }
+  // parts; it reads any part with bytes(), which expo-file-system's File provides (R-126).
+  const { File } = require('expo-file-system') as typeof import('expo-file-system');
+  const audio = new File(input.uri);
+  if (!audio.exists) {
+    return { ok: false, code: 'INVALID_AUDIO', quota: null };
+  }
   const form = new FormData();
   form.append('content_id', String(input.contentId));
   form.append('request_id', input.requestId);
-  // React Native uploads a local file from { uri, name, type }.
-  form.append('audio', { uri: input.uri, name: 'speech.wav', type: 'audio/wav' } as unknown as Blob);
+  form.append('audio', audio as unknown as Blob);
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);

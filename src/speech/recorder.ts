@@ -8,7 +8,7 @@
 
 import { Platform } from 'react-native';
 
-import { restorePlaybackAudioMode, stopAudio } from './audioPlayer';
+import { releasePlaybackForRecording, restorePlaybackAudioMode } from './audioPlayer';
 import {
   concatInt16,
   durationMsOf,
@@ -32,6 +32,11 @@ const loadExpoAudio = () => require('expo-audio') as ExpoAudioModule;
 const loadFileSystem = () => require('expo-file-system') as FileSystemModule;
 
 const RECORDINGS_DIRECTORY = 'recordings';
+// The stream must deliver its first buffer within this time, or it is reopened once (R-125).
+const FIRST_BUFFER_TIMEOUT_MS = 1500;
+const REOPEN_WAIT_MS = 300;
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 export type MicrophonePermission = 'granted' | 'denied' | 'undetermined';
 
@@ -108,6 +113,7 @@ export class PronunciationRecorder {
   private sourceRate = TARGET_SAMPLE_RATE;
   private active = false;
   private limitReached = false;
+  private firstBuffer: (() => void) | null = null;
 
   constructor(private readonly listeners: RecorderListeners = {}) {}
 
@@ -115,23 +121,53 @@ export class PronunciationRecorder {
     return this.active;
   }
 
+  /** Resolves once audio is actually flowing, so the countdown never sits still. */
   async start() {
-    stopAudio();
-    const { AudioModule } = loadExpoAudio();
+    await releasePlaybackForRecording();
 
     try {
-      const stream = new AudioModule.AudioStream({ sampleRate: TARGET_SAMPLE_RATE, channels: 1, encoding: 'int16' });
-      this.stream = stream;
-      this.subscription = stream.addListener('audioStreamBuffer', (buffer: StreamBuffer) => this.handleBuffer(buffer));
-      this.active = true;
-      await stream.start();
-      this.sourceRate = stream.sampleRate || TARGET_SAMPLE_RATE;
+      if (!(await this.openStream())) {
+        // Something (an audio session change, a route change) stopped the input: reopen once.
+        this.release();
+        await sleep(REOPEN_WAIT_MS);
+        if (!(await this.openStream())) {
+          throw new Error('no audio buffers from the microphone');
+        }
+      }
     } catch (error) {
       this.release();
+      this.chunks = [];
+      this.receivedSamples = 0;
       void restorePlaybackAudioMode();
       // Android cannot open the microphone while another app holds it (PRD 5.5).
       throw new RecorderStartError(Platform.OS === 'android' ? 'mic_busy' : 'failed', error);
     }
+  }
+
+  /** Opens the native stream and waits for its first buffer. False when none arrives in time. */
+  private async openStream() {
+    const { AudioModule } = loadExpoAudio();
+    const stream = new AudioModule.AudioStream({ sampleRate: TARGET_SAMPLE_RATE, channels: 1, encoding: 'int16' });
+    this.stream = stream;
+    this.chunks = [];
+    this.receivedSamples = 0;
+    this.limitReached = false;
+
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const firstBuffer = new Promise<boolean>((resolve) => {
+      this.firstBuffer = () => resolve(true);
+      timer = setTimeout(() => resolve(false), FIRST_BUFFER_TIMEOUT_MS);
+    });
+
+    this.subscription = stream.addListener('audioStreamBuffer', (buffer: StreamBuffer) => this.handleBuffer(buffer));
+    this.active = true;
+    await stream.start();
+    this.sourceRate = stream.sampleRate || TARGET_SAMPLE_RATE;
+
+    const flowing = await firstBuffer;
+    if (timer) clearTimeout(timer);
+    this.firstBuffer = null;
+    return flowing;
   }
 
   private handleBuffer(buffer: StreamBuffer) {
@@ -146,6 +182,7 @@ export class PronunciationRecorder {
     if (accepted.length > 0) {
       this.chunks.push(new Int16Array(accepted));
       this.receivedSamples += accepted.length;
+      this.firstBuffer?.();
     }
 
     this.listeners.onLevel?.(meterLevel(rmsOf(mono)));

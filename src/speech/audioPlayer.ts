@@ -90,6 +90,19 @@ export const stopAudio = () => {
   }
 };
 
+// expo-audio deactivates the iOS audio session 0.1 s after pause() (unless something is playing).
+// Opening the microphone inside that window lets the late deactivation shut the recording down.
+const SESSION_RELEASE_WAIT_MS = 300;
+
+/** Stops playback and waits until expo-audio has released the session, before the microphone opens. */
+export const releasePlaybackForRecording = async () => {
+  const hadPlayer = player !== null;
+  stopAudio();
+  if (hadPlayer) {
+    await new Promise((resolve) => setTimeout(resolve, SESSION_RELEASE_WAIT_MS));
+  }
+};
+
 export const setActivePlaybackRate = (rate: PlaybackRate) => {
   try {
     player?.setPlaybackRate(rate, 'high');

@@ -3,7 +3,7 @@
 | 항목 | 내용 |
 |---|---|
 | 프로젝트명 | 오늘의 문장 (Daily English Sentence) |
-| 문서 버전 | v1.13 |
+| 문서 버전 | v1.14 |
 | 작성일 | 2026-12-11 |
 | 이전 버전 | v1.0 초안, v1.1 코드베이스 정합, v1.2~v1.9 결정·구현 반영 |
 | 부속 문서 | [`voice/UI_SPEC.md`](voice/UI_SPEC.md), [`voice/COPY.md`](voice/COPY.md), [`voice/PHONEME_GUIDE.md`](voice/PHONEME_GUIDE.md), [`voice/PRIVACY_AMENDMENT.md`](voice/PRIVACY_AMENDMENT.md) |
@@ -1665,6 +1665,8 @@ Firebase Analytics 이벤트로 수집한다. 기존 개인정보처리방침에
 | R-122 | 오류 카드: 재시도할 수 있는 오류는 "다시 시도"(primary)와 "다시 녹음"(텍스트), 녹음을 바꿔야 하는 오류(`INVALID_AUDIO`, `AUDIO_TOO_SHORT`·`LONG`, `SILENT_AUDIO`, `NO_SPEECH_DETECTED`)는 녹음을 지우고 "다시 녹음"만, `AUTH_REQUIRED`는 "로그인하기"를 둔다 | 같은 녹음으로 다시 보내도 결과가 같은 오류에 재시도 버튼을 주지 않는다 | — |
 | R-123 | 발음 평가 보상형 광고 단위는 코드 기본값에 운영 ID를 두고 `EXPO_PUBLIC_ADMOB_{IOS,ANDROID}_SPEECH_REWARDED_UNIT_ID`로 바꿀 수 있다. 개발 빌드는 Google 테스트 단위를 쓴다 | 기존 광고 단위와 같은 방식. 테스트 단위는 우리 SSV 콜백을 부르지 않으므로 보상 지급은 릴리스 빌드에서만 확인된다 | — |
 | R-124 | 동의 시트의 바깥 영역·뒤로 가기·처리방침 링크는 응답 없이 닫는다. `speech_consent_result { agreed: false }`는 "동의하지 않음" 버튼만 보낸다 | 거부 의사와 단순 닫기를 구분한다 | 닫기도 거부로 집계 |
+| R-125 | 녹음 시작 전에 재생을 멈추고, 재생기가 있었다면 300ms 기다린 뒤 마이크를 연다. 첫 버퍼가 1.5초 안에 오지 않으면 한 번 다시 열고, 그래도 없으면 `record.failed`로 안내한다. 첫 버퍼가 올 때까지 스피너를 보여준다(`starting`) | expo-audio는 `pause()` 0.1초 뒤 오디오 세션을 비활성화한다. 원어민 음성을 들은 직후 녹음하면 이 비활성화가 녹음 세션을 꺼서 버퍼가 0개였다(카운트다운 정지, 10초 자동 종료 안 됨). 시뮬레이터에서 재현·수정 확인 | 재생기를 `keepAudioSessionActive`로 생성(다른 앱 음악의 볼륨이 계속 줄어든 채 남음) |
+| R-126 | 녹음 업로드는 `FormData`에 expo-file-system의 `File` 객체를 넣는다 | Expo SDK 52+는 전역 `fetch`를 Expo 구현으로 바꾸며, React Native의 `{ uri, name, type }` 파트를 지원하지 않는다(`Unsupported FormDataPart implementation`). 요청이 나가기 전에 실패해 `NETWORK_ERROR`로 보였다 | 바이트를 Blob으로 만들어 첨부 |
 
 ## 변경 이력
 
@@ -1679,6 +1681,7 @@ Firebase Analytics 이벤트로 수집한다. 기존 개인정보처리방침에
 | v1.6 | 2026-12-11 | 녹음 즉시 폐기(D-13)와 App Store·Play 신고 기준 확정, 최초 이용 시 음성 데이터 처리 동의(D-14, PA-10, `speech_consents`, `CONSENT_REQUIRED`) 추가. R-16·R-42·R-44를 결정으로 대체, R-78~R-83 추가 |
 | v1.7 | 2026-12-11 | Google TTS 인증을 API 키로 변경(D-15). 시크릿 `GOOGLE_SERVICE_ACCOUNT_JSON` → `GOOGLE_TTS_API_KEY`. R-84 추가 |
 | v1.8 | 2026-12-11 | Phase 0 결과 반영: Azure 응답 구조·IPA 기호(6.4), Insertion 미반환, 인식 문장 `Lexical`, TTS MP3 형식. R-85~R-87 추가 |
+| v1.14 | 2026-12-13 | 녹음이 멈추는 문제(재생 직후 세션 비활성화)와 업로드 실패(Expo fetch의 FormData) 수정. R-125, R-126 추가 |
 | v1.13 | 2026-12-13 | Phase 4 구현 반영: 체크리스트, R-111~R-124 추가. 출시 버전을 2.0.0으로 변경 |
 | v1.12 | 2026-12-11 | Phase 3 구현 반영: DB 함수 목록(7.6), 응답 추가 항목(9.3), 체크리스트, 운영 문서(`VOICE_OPERATIONS.md`). 주간 생성 키워드 변형 중복 제외. R-100~R-110 추가 |
 | v1.11 | 2026-12-11 | 게시 Discord 알림을 TTS 완료 후로 변경(9.5절, `publish_notified_at`). R-99 추가 |
