@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(19);
+select plan(20);
 
 select ok(
   to_regprocedure('public.get_learning_dashboard()') is not null,
@@ -154,6 +154,19 @@ select is(
   (select longest_streak from public.get_learning_dashboard()),
   4,
   'the historical longest streak is preserved'
+);
+
+-- Regression: the dashboard once ran get_current_content_id() in its join condition, once per
+-- contents row, until the RPC hit the statement timeout as content grew.
+set local track_functions = 'all';
+create temp table dashboard_probe on commit drop as
+  select coalesce(pg_stat_get_xact_function_calls('public.get_current_content_id()'::regprocedure), 0) as before_calls;
+select is(
+  (select coalesce(pg_stat_get_xact_function_calls('public.get_current_content_id()'::regprocedure), 0)
+     from (select count(*) from public.get_learning_dashboard()) dashboard)
+    - (select before_calls from dashboard_probe),
+  1::bigint,
+  'the dashboard looks up the current content once, whatever the number of contents'
 );
 
 select * from finish();
