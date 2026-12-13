@@ -43,7 +43,7 @@ Azure 키가 없으면 평가 요청은 `FEATURE_DISABLED`로 응답한다. 광�
 3. 함수 배포: `npx supabase functions deploy assess-pronunciation admob-reward-callback --project-ref <ref>`
 4. AdMob 콘솔 > 발음 평가 보상형 광고 단위(iOS·Android) > 서버 측 확인 콜백 URL에 `https://<ref>.supabase.co/functions/v1/admob-reward-callback` 입력, "URL 확인" 실행. 보상 항목은 `평가`, 수량 `1`
 5. 데모 계정 한도 확인(6장)
-6. 출시 전까지 평가를 막아 두려면 `assessment_enabled = false`(5장). 앱 1.1.0 배포와 함께 켠다
+6. 출시 전까지 평가를 막아 두려면 `assessment_enabled = false`(5장). 앱 2.0.0 배포와 함께 켠다
 
 ## 4. 설정 값 (`speech_settings`)
 

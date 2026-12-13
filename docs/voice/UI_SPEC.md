@@ -140,6 +140,7 @@
 
 - kicker: `detail.kicker` / 제목: `detail.title`
 - 상단의 `ExpressionCard`는 `audioEnabled`로 세 대상 버튼을 그대로 보여준다.
+- 카드는 DB 콘텐츠면 항상 보인다. 1행은 음성이 있을 때만 둔다 [R-113].
 - 1행: `AudioPlayButton variant="pill" target="sentence"` + `PlaybackRateButton` [R-75]
 - 2행: primary 버튼 `detail.speak_cta` → `router.push('/speaking/{content_index}')`
 - 3행(보조 문구):
@@ -187,6 +188,7 @@
 - 할당량과 동의 여부는 화면에 들어올 때 `get_pronunciation_quota()` 한 번으로 조회하고, 평가 응답과 오류 응답의 `quota`로 갱신한다 [R-20].
 - 녹음 버퍼·파일은 `completed` 진입, 다시 녹음, 취소, 화면 이탈, 백그라운드 전환 중 가장 먼저 일어나는 시점에 삭제한다(PRD 5.4절).
 - `recorded` 상태에서 "발음 평가 받기"를 누르기 전에 남은 횟수가 0이면 바로 `limit_reached`로 간다. 녹음은 유지해서, 광고를 본 뒤 그대로 평가할 수 있게 한다.
+- 화면에 들어올 때와 "다시 말하기"를 누를 때 이미 평가할 수 없으면 녹음 전에 `limit_reached`로 간다 [R-112].
 
 ### 4.3 녹음 영역 와이어프레임
 
@@ -255,7 +257,7 @@
 - "동의하고 시작하기" → `grant_speech_consent(version)` 호출 중 버튼에 스피너 → 성공하면 시트를 닫고 `idle` / 실패하면 토스트 `consent.save_failed`, 시트 유지.
 - "동의하지 않음" → 시트를 닫고 카드를 유지한다. 다시 묻는 팝업은 띄우지 않는다.
 - "개인정보처리방침 전문 보기"는 기존 법적 고지 화면(`app/legal/...`)의 개인정보처리방침으로 이동한다.
-- 이전 버전에 동의했던 사용자에게는 카드 제목을 `consent.updated_title`로 바꾼다 [R-79].
+- 이전 버전에 동의했던 사용자에게는 카드 제목을 `consent.updated_title`로 바꾼다 [R-79]. 동의 버전 2를 도입할 때 구현한다 [R-114].
 
 ---
 
