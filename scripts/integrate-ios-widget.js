@@ -205,6 +205,7 @@ function integrateWidget(project, projectRoot, options = {}) {
 
   const groupIdentifier = options.groupIdentifier ?? defaultAppGroup;
   const marketingVersion = options.marketingVersion ?? '1.0.0';
+  const buildVersion = options.buildVersion ?? '1';
   const widgetBundleIdentifier = options.widgetBundleIdentifier ?? defaultWidgetBundleIdentifier;
   const appTargetUuid = project.getFirstTarget().uuid;
   const bridgeGroupUuid = ensureGroup(project, 'DailyEnglishWidgetBridge', 'DailyEnglishWidgetBridge');
@@ -264,7 +265,7 @@ function integrateWidget(project, projectRoot, options = {}) {
       settings.CODE_SIGN_STYLE = appCodeSignStyle;
     }
     settings.CODE_SIGN_ENTITLEMENTS = 'DailyEnglishWidget/DailyEnglishWidget.entitlements';
-    settings.CURRENT_PROJECT_VERSION = '1';
+    settings.CURRENT_PROJECT_VERSION = buildVersion;
     if (appDevelopmentTeam) {
       settings.DEVELOPMENT_TEAM = appDevelopmentTeam;
     }

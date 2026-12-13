@@ -45,6 +45,8 @@ const withDailyEnglishWidget = (config, props = {}) => {
       developmentTeam: props.developmentTeam,
       groupIdentifier,
       marketingVersion: config.version,
+      // App Store Connect expects an extension's build number to match its app's.
+      buildVersion: config.ios?.buildNumber,
       widgetBundleIdentifier: props.widgetBundleIdentifier
     });
     return pluginConfig;
