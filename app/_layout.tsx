@@ -14,6 +14,9 @@ import { useThemeColors } from "@/theme/useThemeColors";
 
 import { initializeKakaoSDK } from "@react-native-kakao/core";
 
+// A render error in any screen shows a retry screen instead of closing the app.
+export { AppErrorFallback as ErrorBoundary } from "@/ui/AppErrorFallback";
+
 initializeKakaoSDK("bb53ac5001095de0bcbd0b3a539fbdf0");
 
 function RootNavigator() {
