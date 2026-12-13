@@ -1,6 +1,7 @@
-import { Stack, useLocalSearchParams } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
-import { SafeAreaView, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { ExpressionCard } from "@/components/ExpressionCard";
 import { PremiumLockCard } from "@/components/PremiumLockCard";
@@ -8,9 +9,10 @@ import { SaveToCategoryModal } from "@/components/SaveToCategoryModal";
 import { getExtraExamples } from "@/content/extraExamples";
 import { useContent } from "@/content/ContentProvider";
 import { AudioPlayButton } from "@/speech/components/AudioPlayButton";
-import { speechCopy } from "@/speech/copy";
+import { assessCopy, speechCopy } from "@/speech/copy";
 import { PlaybackRateButton } from "@/speech/components/PlaybackRateButton";
 import { resolveAudio } from "@/speech/audioSelection";
+import { useSpeechQuotaOnFocus } from "@/speech/useSpeechQuotaOnFocus";
 import { useStopAudioOnBlur } from "@/speech/useStopAudioOnBlur";
 import { selectIsExpressionSaved, useAppStore } from "@/store/useAppStore";
 import type { AppTheme } from "@/theme/colors";
@@ -68,6 +70,7 @@ export default function ExpressionDetailScreen() {
   const params = useLocalSearchParams<{ id: string }>();
   const [isCategoryModalVisible, setIsCategoryModalVisible] = useState(false);
   useStopAudioOnBlur();
+  const { quota, userId } = useSpeechQuotaOnFocus();
   const id = Number(params.id ?? 0);
   const expression = getExpressionById(id) ?? expressions[0];
   const isFavorite = useAppStore((state) =>
@@ -82,6 +85,14 @@ export default function ExpressionDetailScreen() {
     () => getExtraExamples(expression),
     [expression],
   );
+  // UI_SPEC 3: remaining count, guest hint, or "unavailable" (the button stays either way).
+  const speakHint = !userId
+    ? speechCopy.detail.guestHint
+    : !quota
+      ? null
+      : quota.assessment_available
+        ? assessCopy.quota.remainingShort(quota.remaining_today)
+        : speechCopy.detail.unavailableHint;
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -97,14 +108,27 @@ export default function ExpressionDetailScreen() {
           audioEnabled
         />
 
-        {resolveAudio(expression, "sentence", "female").state !== "hidden" ? (
+        {expression.contentId ? (
           <View style={styles.detailCard}>
             <Text style={styles.sectionKicker}>{speechCopy.detail.kicker}</Text>
             <Text style={styles.sectionTitle}>{speechCopy.detail.title}</Text>
-            <View style={styles.listenRow}>
-              <AudioPlayButton expression={expression} target="sentence" variant="pill" />
-              <PlaybackRateButton />
-            </View>
+            {resolveAudio(expression, "sentence", "female").state !== "hidden" ? (
+              <View style={styles.listenRow}>
+                <AudioPlayButton expression={expression} target="sentence" variant="pill" />
+                <PlaybackRateButton />
+              </View>
+            ) : null}
+            <Pressable
+              style={styles.speakButton}
+              accessibilityRole="button"
+              onPress={() =>
+                router.push({ pathname: "/speaking/[id]", params: { id: String(expression.id) } })
+              }
+            >
+              <Ionicons name="mic" size={18} color="#FFFFFF" />
+              <Text style={styles.speakButtonText}>{speechCopy.detail.speakCta}</Text>
+            </Pressable>
+            {speakHint ? <Text style={styles.speakHint}>{speakHint}</Text> : null}
           </View>
         ) : null}
 
@@ -219,6 +243,28 @@ const createStyles = (colors: AppTheme) =>
       gap: 16,
       padding: 20,
       paddingBottom: 36,
+    },
+    speakButton: {
+      alignItems: "center",
+      backgroundColor: colors.primary,
+      borderRadius: 18,
+      flexDirection: "row",
+      gap: 6,
+      justifyContent: "center",
+      marginTop: 14,
+      minHeight: 50,
+    },
+    speakButtonText: {
+      color: "#FFFFFF",
+      fontSize: 15,
+      fontWeight: "900",
+    },
+    speakHint: {
+      color: colors.textMuted,
+      fontSize: 13,
+      fontWeight: "700",
+      marginTop: 8,
+      textAlign: "center",
     },
     listenRow: {
       alignItems: "center",

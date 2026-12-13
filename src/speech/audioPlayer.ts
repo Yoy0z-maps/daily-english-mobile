@@ -104,6 +104,27 @@ export const getContentAudioUrl = (path: string) => {
   return supabase.storage.from(CONTENT_AUDIO_BUCKET).getPublicUrl(path).data.publicUrl;
 };
 
+/** Plays a local file at normal speed, e.g. the learner's own recording before assessment. */
+export const playLocalAudio = async (playbackKey: string, uri: string) => {
+  const sequence = ++requestSequence;
+  useAudioPlayerState.setState({ activeKey: playbackKey, status: 'loading' });
+
+  try {
+    const audioPlayer = await getPlayer();
+    if (sequence !== requestSequence) return;
+    audioPlayer.pause();
+    audioPlayer.replace({ uri });
+    audioPlayer.setPlaybackRate(1, 'high');
+    audioPlayer.play();
+    useAudioPlayerState.setState({ activeKey: playbackKey, status: 'playing' });
+  } catch (error) {
+    if (sequence === requestSequence) {
+      useAudioPlayerState.setState({ activeKey: playbackKey, status: 'error' });
+    }
+    throw error;
+  }
+};
+
 /** Plays one target's audio. Resolves with whether it came from the device cache. */
 export const playContentAudio = async (input: {
   playbackKey: string;

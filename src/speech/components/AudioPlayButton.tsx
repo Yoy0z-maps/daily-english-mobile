@@ -1,14 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 
-import { logAnalyticsEvent } from '@/analytics/AnalyticsProvider';
 import type { AppTheme } from '@/theme/colors';
 import { useThemeColors } from '@/theme/useThemeColors';
 import type { EnglishExpression } from '@/types/expression';
-import { showToast } from '@/ui/Toast';
 
 import { audioPlaybackKey, resolveAudio } from '../audioSelection';
-import { getAudioErrorReason, playContentAudio, stopAudio, useAudioPlayerState } from '../audioPlayer';
+import { stopAudio, useAudioPlayerState } from '../audioPlayer';
+import { playExpressionAudio } from '../playExpression';
 import { speechCopy } from '../copy';
 import type { TtsTarget } from '../types';
 import { useSpeechPreferences } from '../useSpeechPreferences';
@@ -33,7 +32,6 @@ export const AudioPlayButton = ({ expression, target, variant = 'icon' }: AudioP
     return null;
   }
 
-  const contentId = expression.contentId;
   const isUnavailable = availability.state === 'preparing';
   const isLoading = status === 'loading';
 
@@ -44,33 +42,7 @@ export const AudioPlayButton = ({ expression, target, variant = 'icon' }: AudioP
       return;
     }
 
-    if (availability.isFallbackVoice) {
-      showToast(speechCopy.listen.fallbackToast(availability.voice));
-    }
-
-    void playContentAudio({
-      playbackKey,
-      contentId,
-      target,
-      voice: availability.voice,
-      path: availability.path,
-      version: availability.version,
-      rate
-    })
-      .then((result) => {
-        if (!result) return;
-        logAnalyticsEvent('tts_play', {
-          content_index: expression.id,
-          target,
-          voice: availability.voice,
-          cached: result.cached,
-          rate
-        });
-      })
-      .catch((error: unknown) => {
-        showToast(speechCopy.listen.errorToast);
-        logAnalyticsEvent('tts_play_error', { reason: getAudioErrorReason(error), target });
-      });
+    playExpressionAudio(expression, target, preferredVoice, rate);
   };
 
   // UI_SPEC 1.2 state table.

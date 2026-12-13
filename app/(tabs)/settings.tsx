@@ -7,6 +7,9 @@ import { signOutSocialSession } from '@/auth/socialAuth';
 import { StreakCard } from '@/components/StreakCard';
 import { requestReminderPermission, supportsStudyReminders } from '@/notifications/studyReminders';
 import { supabase } from '@/lib/supabase';
+import { revokeSpeechConsent } from '@/speech/assessment';
+import { speechCopy } from '@/speech/copy';
+import { useSpeechQuotaOnFocus } from '@/speech/useSpeechQuotaOnFocus';
 import { useStopAudioOnBlur } from '@/speech/useStopAudioOnBlur';
 import { VoicePreferenceRow } from '@/speech/components/VoicePreferenceRow';
 import { useAppStore } from '@/store/useAppStore';
@@ -15,6 +18,8 @@ import { useLearningSync } from '@/sync/LearningSyncProvider';
 import { deleteCurrentAccount } from '@/sync/learningSync';
 import type { AppTheme } from '@/theme/colors';
 import { useThemeColors } from '@/theme/useThemeColors';
+import { logAnalyticsEvent } from '@/analytics/AnalyticsProvider';
+import { showToast } from '@/ui/Toast';
 
 const PROVIDER_LABELS: Record<string, string> = {
   apple: 'Apple',
@@ -45,6 +50,8 @@ export default function SettingsScreen() {
   const { status: syncStatus, errorMessage: syncErrorMessage, lastSyncedAt, syncNow } = useLearningSync();
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+  const [isRevokingConsent, setIsRevokingConsent] = useState(false);
+  const { quota: speechQuota, userId: speechUserId } = useSpeechQuotaOnFocus();
   // const isPremium = useAppStore((state) => state.isPremium); // TODO: 멤버십 UI 재활성화 시 주석 해제
   const isDarkMode = useAppStore((state) => state.isDarkMode);
   const notificationsEnabled = useAppStore((state) => state.notificationsEnabled);
@@ -129,6 +136,27 @@ export default function SettingsScreen() {
     ]);
   };
 
+  const handleRevokeConsent = () => {
+    if (!speechUserId) return;
+    Alert.alert(speechCopy.settings.consentRevokeTitle, speechCopy.settings.consentRevokeBody, [
+      { text: speechCopy.settings.consentRevokeCancel, style: 'cancel' },
+      {
+        text: speechCopy.settings.consentRevokeConfirm,
+        style: 'destructive',
+        onPress: () => {
+          setIsRevokingConsent(true);
+          revokeSpeechConsent(speechUserId)
+            .then(() => {
+              logAnalyticsEvent('speech_consent_revoke');
+              showToast(speechCopy.settings.consentRevoked);
+            })
+            .catch(() => showToast(speechCopy.settings.consentRevokeFailed))
+            .finally(() => setIsRevokingConsent(false));
+        }
+      }
+    ]);
+  };
+
   const handleDeleteAccount = () => {
     // 앱스토어 심사용 데모 계정은 공용 계정이라 실수로라도 영구 삭제되면 안 되므로 별도 안내만 하고 막는다.
     if (isAdminMode) {
@@ -138,7 +166,7 @@ export default function SettingsScreen() {
 
     Alert.alert(
       '회원탈퇴하기',
-      '계정과 학습 기록, 저장 문장, 오답 기록이 모두 영구 삭제됩니다. 이 작업은 되돌릴 수 없습니다.',
+      '계정과 학습 기록, 저장 문장, 오답 기록, 발음 평가 기록이 모두 영구 삭제됩니다. 이 작업은 되돌릴 수 없습니다.',
       [
         { text: '취소', style: 'cancel' },
         {
@@ -258,6 +286,37 @@ export default function SettingsScreen() {
               <Text style={styles.syncButtonText}>{session ? '지금 동기화' : '동기화 진행하기'}</Text>
             </Pressable>
           </View>
+          {session ? (
+            <View style={styles.syncSummary}>
+              <View style={styles.syncTextGroup}>
+                <Text style={styles.accountLabel}>{speechCopy.settings.consentTitle}</Text>
+                <Text style={styles.accountValue}>
+                  {speechQuota?.consent_granted && speechQuota.consent_agreed_at
+                    ? speechCopy.settings.consentAgreed(
+                        new Date(speechQuota.consent_agreed_at).toLocaleDateString('ko-KR', {
+                          year: 'numeric',
+                          month: 'long',
+                          day: 'numeric'
+                        })
+                      )
+                    : speechQuota
+                      ? speechCopy.settings.consentNotAgreed
+                      : '—'}
+                </Text>
+                <Text style={styles.accountId}>{speechCopy.settings.consentDescription}</Text>
+              </View>
+              {speechQuota?.consent_granted ? (
+                <Pressable
+                  style={styles.syncButton}
+                  disabled={isRevokingConsent}
+                  accessibilityRole="button"
+                  onPress={handleRevokeConsent}
+                >
+                  <Text style={styles.syncButtonText}>{speechCopy.settings.consentRevoke}</Text>
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
           {session ? (
             <>
               <Pressable style={styles.menuRow} disabled={isSigningOut} onPress={handleSignOut}>

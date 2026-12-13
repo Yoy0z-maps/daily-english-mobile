@@ -11,6 +11,12 @@ export type AppTheme = {
   success: string;
   danger: string;
   cardShadow: string;
+  // Pronunciation score bands (UI_SPEC 1.5, R-09)
+  scoreExcellent: string;
+  scoreGood: string;
+  scoreFair: string;
+  scorePoor: string;
+  scoreNone: string;
 };
 
 export const lightTheme: AppTheme = {
@@ -25,7 +31,12 @@ export const lightTheme: AppTheme = {
   purple: '#8B5CF6',
   success: '#16A34A',
   danger: '#EF4444',
-  cardShadow: '#1F2A44'
+  cardShadow: '#1F2A44',
+  scoreExcellent: '#16A34A',
+  scoreGood: '#65A30D',
+  scoreFair: '#EA580C',
+  scorePoor: '#DC2626',
+  scoreNone: '#9CA3AF'
 };
 
 export const darkTheme: AppTheme = {
@@ -40,5 +51,10 @@ export const darkTheme: AppTheme = {
   purple: '#B794F6',
   success: '#4ADE80',
   danger: '#FB7185',
-  cardShadow: '#000000'
+  cardShadow: '#000000',
+  scoreExcellent: '#4ADE80',
+  scoreGood: '#A3E635',
+  scoreFair: '#FB923C',
+  scorePoor: '#F87171',
+  scoreNone: '#6B7280'
 };

@@ -60,6 +60,14 @@ function RootNavigator() {
             }}
           />
           <Stack.Screen
+            name="speaking/[id]"
+            options={{
+              title: "말하기 연습",
+              presentation: "card",
+              headerBackButtonDisplayMode: "minimal",
+            }}
+          />
+          <Stack.Screen
             name="review"
             options={{
               title: "Review",

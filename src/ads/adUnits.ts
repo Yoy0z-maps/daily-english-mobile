@@ -19,6 +19,16 @@ const productionRewardedIds = {
     'ca-app-pub-3780332868290454/2314123942'
 };
 
+// Pronunciation assessment rewards use their own units: their SSV callback credits evaluations (PRD 5.10).
+const productionSpeechRewardedIds = {
+  android:
+    process.env.EXPO_PUBLIC_ADMOB_ANDROID_SPEECH_REWARDED_UNIT_ID ??
+    'ca-app-pub-3780332868290454/1971368150',
+  ios:
+    process.env.EXPO_PUBLIC_ADMOB_IOS_SPEECH_REWARDED_UNIT_ID ??
+    'ca-app-pub-3780332868290454/2468840418'
+};
+
 const selectProductionId = (ids: typeof productionBannerIds) => {
   if (Platform.OS === 'android') {
     return ids.android;
@@ -37,3 +47,7 @@ export const bannerAdUnitId =
 
 export const rewardedAdUnitId =
   (__DEV__ ? undefined : selectProductionId(productionRewardedIds)) ?? TestIds.REWARDED;
+
+// Google's test unit never calls our SSV URL, so development builds cannot credit a reward.
+export const speechRewardedAdUnitId =
+  (__DEV__ ? undefined : selectProductionId(productionSpeechRewardedIds)) ?? TestIds.REWARDED;
