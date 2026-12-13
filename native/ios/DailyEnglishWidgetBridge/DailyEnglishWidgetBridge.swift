@@ -23,6 +23,12 @@ class DailyEnglishWidgetBridge: NSObject {
       return
     }
 
+    // JSONSerialization raises an Objective-C exception, which Swift cannot catch, for values such as NaN.
+    guard JSONSerialization.isValidJSONObject(payload) else {
+      reject("WIDGET_ENCODING_FAILED", "Widget payload is not valid JSON.", nil)
+      return
+    }
+
     do {
       let data = try JSONSerialization.data(withJSONObject: payload, options: [])
       guard let json = String(data: data, encoding: .utf8) else {
