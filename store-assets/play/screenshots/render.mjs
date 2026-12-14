@@ -24,7 +24,7 @@ const ALLOWED = ['/store-assets/play/screenshots/', '/instagram/fonts/'];
 
 const W = 1080, H = 1920;
 // play-screenshots.html 의 <section data-slide="…"> 와 같은 이름
-const SLIDES = ['home', 'detail', 'widget', 'saved', 'review', 'wrong-note', 'settings'];
+const SLIDES = ['home', 'detail', 'speaking', 'widget', 'saved', 'review', 'wrong-note', 'settings'];
 
 const CHROME = [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',

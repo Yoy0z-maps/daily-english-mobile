@@ -102,6 +102,11 @@ body.all .slide { zoom: .4; }
   box-shadow: 0 0 0 3px rgba(5,7,13,.25); z-index: 3;
 }
 
+/* ── 말하기 슬라이드: 녹음 화면과 결과 화면을 폰 두 대로 나란히 ──── */
+.slide.pair .phone { transform: scale(.86); transform-origin: left bottom; }
+.slide.pair .phone.p1 { left: 14px; bottom: -60px; }
+.slide.pair .phone.p2 { left: 522px; bottom: 140px; z-index: 2; }
+
 /* ── 위젯 슬라이드: 캡쳐에서 위젯 부분만 잘라 크게 띄움 ──────── */
 .float-widget {
   position: absolute; left: 50%; z-index: 4; transform: translateX(-50%);
@@ -131,9 +136,12 @@ const SLIDES = [
   { id: 'home', img: 'home.png', eyebrow: 'DAILY ENGLISH',
     title: '매일 아침, <span class="hl">오늘의 문장</span><br>하나면 충분해요',
     sub: '진짜 대화에서 쓰는 표현만 골라, 하루 1문장씩 자연스럽게 쌓아가요.' },
-  { id: 'detail', img: 'detail.png', eyebrow: 'EXPRESSION', flip: true,
-    title: '언제, 어떤 느낌으로<br><span class="hl">쓰는지까지</span> 알려줘요',
-    sub: '상황 설명과 추가 예문, 말할 때 느낌까지 한 번에 익혀요.' },
+  { id: 'detail', img: 'detail.png', eyebrow: 'LISTEN', flip: true,
+    title: '원어민 음성으로<br><span class="hl">듣고 따라</span> 말해요',
+    sub: '문장, 핵심 표현, 예문까지 원어민 AI 음성으로 바로 들어봐요.' },
+  { id: 'speaking', pair: ['speaking-record.png', 'speaking-result.png'], eyebrow: 'SPEAKING',
+    title: '직접 말하고<br><span class="hl">발음 피드백</span>까지',
+    sub: '녹음 한 번이면 정확도·유창성 점수와 다시 연습할 단어를 알려줘요.' },
   { id: 'widget', img: 'widget.png', eyebrow: 'WIDGET', dark: true,
     widget: [50, 384, 982, 552],
     title: '앱을 열지 않아도,<br><span class="hl">홈 화면</span>에서 바로 확인',
@@ -167,9 +175,19 @@ const SLIDES = [
     el.querySelector('.eyebrow').textContent = s.eyebrow;
     el.querySelector('h1').innerHTML = s.title;
     el.querySelector('p').textContent = s.sub;
-    const img = el.querySelector('img');
-    loads.push(new Promise(ok => { img.onload = img.onerror = ok; }));
-    img.src = 'raw/' + s.img;
+    const imgs = s.pair || [s.img];
+    if (s.pair) {
+      el.classList.add('pair');
+      const first = el.querySelector('.phone');
+      first.classList.add('p1');
+      const second = first.cloneNode(true);
+      second.classList.replace('p1', 'p2');
+      first.after(second);
+    }
+    el.querySelectorAll('.phone img').forEach((img, i) => {
+      loads.push(new Promise(ok => { img.onload = img.onerror = ok; }));
+      img.src = 'raw/' + imgs[i];
+    });
     document.body.appendChild(el);
 
     if (s.widget) {
