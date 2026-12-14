@@ -4,6 +4,7 @@
 - 적용 위치: `src/legal/documents.ts` (`privacyPolicy`, `termsOfService`)
 - `[R-xx]`는 임의로 정한 항목이다(PRD 22장).
 - 이 문서는 초안이다. 출시 전에 법률 검토(Q-07)를 받는다.
+- **반영 (2026-12-14):** 1·2장 문안을 앱 `src/legal/documents.ts`와 블로그(yoyoz-maps-blog) `/apps/daily-english-sentence/privacy`, `/apps/daily-english-sentence/terms-of-use`에 같은 문장으로 넣었다. 블로그 문안은 `documents.ts`에서 생성한 `src/app/apps/daily-english-sentence/legal.ts`를 쓴다 [R-133]. 공고일 2026-12-14, 시행일 2026-12-21은 R-45(7일 전 공고)에 따른 임시 날짜이며 출시일에 맞춰 조정한다.
 
 ---
 
@@ -192,8 +193,8 @@ effectiveAt: '2027년 ○월 ○일',
 ## 5. 출시 전 확인
 
 - [ ] 법률 검토(Q-07): 동의 문안의 필수 고지 항목, 처리위탁 고지 방식, 동의 철회 후 기존 평가 결과 보관이 가능한지(R-81)
-- [ ] Azure Speech 리소스의 데이터 로깅이 꺼져 있는지 확인 (App Store 미신고의 전제 조건)
+- [x] Azure Speech 리소스의 데이터 로깅이 꺼져 있는지 확인 (App Store 미신고의 전제 조건). 평가 함수는 짧은 오디오 REST(`/speech/recognition/conversation/cognitiveservices/v1`)를 로깅 옵션 없이 호출한다(2026-12-14 코드 확인)
 - [ ] AC-20 검증: 평가 후 Storage·DB·Edge Function 로그에 오디오가 남지 않음
-- [ ] Microsoft의 Azure AI Speech 데이터 처리·보존 정책을 확인하고 위 문구와 일치하는지 대조
-- [ ] 시행일 확정 및 7일 전 공고(앱 내 법적 고지 + 스토어 업데이트 노트)
+- [x] Microsoft의 Azure AI Speech 데이터 처리·보존 정책을 확인하고 위 문구와 일치하는지 대조. Microsoft Learn "Data, privacy, and security for Speech to text"(2026-11-30 갱신): "When doing real-time speech to text, fast transcription, pronunciation assessment, and speech translation, Microsoft does not retain or store the data provided by customers." (2026-12-14 확인)
+- [ ] 시행일 확정 및 7일 전 공고(앱 내 법적 고지 + 스토어 업데이트 노트). 임시 날짜(공고 2026-12-14, 시행 2026-12-21)로 반영됨, 블로그 배포 필요
 - [ ] App Store 라벨·Play 데이터 보안을 실제 양식의 최신 항목명과 대조해 입력
