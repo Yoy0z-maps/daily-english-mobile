@@ -42,6 +42,9 @@ function RootNavigator() {
           headerStyle: { backgroundColor: colors.background },
           headerTintColor: colors.text,
           headerTitleStyle: { fontWeight: "900" },
+          // iOS는 이전 화면 제목을 뒤로가기 라벨로 쓰는데, 탭 그룹은 제목이 없어 라우트 이름
+          // "(tabs)"가 그대로 보였다. 모든 화면에서 화살표만 보이게 한다.
+          headerBackButtonDisplayMode: "minimal",
         }}
       >
         <Stack.Screen name="index" options={{ headerShown: false }} />
