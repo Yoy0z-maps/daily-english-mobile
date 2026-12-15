@@ -3,7 +3,7 @@
 | 항목 | 내용 |
 |---|---|
 | 프로젝트명 | 오늘의 문장 (Daily English Sentence) |
-| 문서 버전 | v1.16 |
+| 문서 버전 | v1.17 |
 | 작성일 | 2026-12-11 |
 | 이전 버전 | v1.0 초안, v1.1 코드베이스 정합, v1.2~v1.9 결정·구현 반영 |
 | 부속 문서 | [`voice/UI_SPEC.md`](voice/UI_SPEC.md), [`voice/COPY.md`](voice/COPY.md), [`voice/PHONEME_GUIDE.md`](voice/PHONEME_GUIDE.md), [`voice/PRIVACY_AMENDMENT.md`](voice/PRIVACY_AMENDMENT.md) |
@@ -1681,6 +1681,7 @@ Firebase Analytics 이벤트로 수집한다. 기존 개인정보처리방침에
 | R-133 | 블로그의 개인정보처리방침을 앱 안 방침과 같은 문장으로 바꾸고, 없던 이용약관 페이지(`/apps/daily-english-sentence/terms-of-use`)를 만든다. 블로그 문안은 앱 `src/legal/documents.ts`에서 생성한 데이터 파일을 쓴다 | 스토어에 등록하는 방침 주소는 블로그 페이지인데, 블로그 방침(2026-09-12)은 앱 방침보다 오래되어 Firebase Analytics, 만 14세 이상 조건 등이 빠져 있었다. 두 문서가 다르면 어느 쪽이 유효한지 불분명하다 | 블로그 문안을 따로 관리. 법률 검토(Q-07) 때 두 문서를 함께 확인 |
 | R-134 | 2.0.0 스토어 스크린샷은 실제 앱 화면을 다시 찍어 만든다. 홈·상세 컷은 재생 아이콘과 듣고 따라 말해보기 카드가 보이게 교체하고, 녹음 중 화면과 결과 화면을 폰 두 대로 담은 말하기 컷을 새로 넣는다. 로컬 Supabase의 프리미엄 테스트 계정(광고 없음, 오늘 학습 완료 1·1·1, 문장 저장)으로 찍는다. 결과 화면의 점수와 단어는 서버 피드백 규칙(`buildFeedback`)으로 만든 예시 결과(종합 86, look·I'll 연습)를 넣는다. Android 녹음 컷은 상태 표시줄의 마이크 표시만 같은 배경 캡처의 상태 표시줄로 바꾼다. 원본은 `store-assets/app-store/raw/`, `store-assets/play/screenshots/raw/`. Figma(오늘의 문장 - App Store Screenshots, Store Assets 페이지)는 홈 프레임 화면을 교체하고 `Screenshot 2 - Listen (Detail)`, `Screenshot 6 - Speaking`, `Android Screenshot 5 - Listen (Detail)`, `Android Screenshot 6 - Speaking`을 추가했다. Android 프레임에는 Android 캡처를 넣고 상태 표시줄이 보이게 위쪽 기준으로 자른다. iOS 프레임 내보내기는 `src/assets/screenshots/` | 운영 데이터를 만들지 않기로 했고 로컬에는 Azure 키가 없어, 사용자가 결과 화면을 예시 데이터로 찍기로 정했다. 상세 컷이 이제 듣기 기능을 보여 주므로 Play 문구도 "원어민 음성으로 듣고 따라 말해요"로 바꿨다 | 운영 계정으로 실제 평가 실행, 로컬에 Azure 키를 넣고 실제 평가 |
 | R-135 | 발음 평가 보상형 광고 단위를 AdMob에서 **보상형** 형식으로 새로 만들어 iOS(`…/5243562002`)·Android(`…/3774392658`) 모두 교체한다(R-123의 기본값 변경). 2.0.0의 iOS 단위(`…/2468840418`)는 보상형 전면 광고 형식이라 앱의 `RewardedAd` 로드가 매번 `Ad unit doesn't match format`으로 실패했고, 앱은 이를 no-fill로 처리해 "지금은 광고를 불러올 수 없어요"만 보였다. 광고 실패 원인은 `assessment_reward_offer`의 `fail_reason`(`format_mismatch`, `no_fill`, `network`, `invalid_request`, `timeout`, `show_failed`, `other`)과 경고 로그로 남기고, 보상 토큰 발급 실패도 서버 코드를 로그로 남긴다. SDK는 형식 불일치를 `no-fill` 코드로 보내므로 메시지로 먼저 구분한다 | AdMob 광고 단위 형식은 만든 뒤 바꿀 수 없다. 코드에서 iOS만 보상형 전면 광고로 불러오면 플랫폼마다 형식이 달라지고, 보상형 전면 광고는 사용자가 고르지 않은 전환 시점에 띄우는 형식이라 사용자가 버튼을 눌러 보는 이 기능과 맞지 않는다. 개발 빌드는 테스트 단위만 써서(R-123) 출시 전에 운영 단위를 불러 본 적이 없었다. 기존 2.0.0 iOS 앱은 업데이트 전까지 광고 보상을 받을 수 없다. 이전 iOS 단위는 보관처리했다. 이전 Android 단위(`…/1971368150`)의 형식은 확인하지 못했지만 두 플랫폼을 같은 시점에 만든 보상형 단위로 맞췄다. 기록: `docs/diagnostics/ios-speech-reward-ad-format-mismatch.md` | iOS만 `RewardedInterstitialAd`로 로드 |
+| R-136 | Play 휴대전화 스크린샷 6장(1080×1920, 9:16)은 Figma의 Android 프레임을 Galaxy 스타일 기기 목업으로 다시 만든다. 기기는 로컬 컴포넌트 `Device / Galaxy (Android)`(얇은 베젤, 메탈 테두리, 오른쪽 측면 버튼, 가운데 펀치홀 카메라, Android 상태 표시줄)이고 화면만 인스턴스마다 바꾼다. 화면에는 Android 캡처(1080×2400)를 자르지 않고 9:20 그대로 넣고, 캡처에 들어 있던 iPhone식 상태 표시줄은 지운 뒤 목업의 상태 표시줄을 쓴다. 저장함·위젯·복습 컷에 들어 있던 iPhone 캡처는 Android 캡처로 바꾸고, 위젯 컷은 홈 화면 1대로 바꿔 문구에서 "잠금화면"을 뺀다. 상표(로고)는 넣지 않는다. 내보낸 파일은 `store-assets/play/screenshots/figma/`, 올리는 순서는 iOS와 같다(홈 → 듣기 → 저장함 → 위젯 → 복습 → 말하기) | 기존 프레임은 iPhone 비율의 둥근 화면에 캡처를 잘라 넣어 상태 표시줄이 모서리에 걸리고 아래쪽이 잘렸으며, 6장 중 3장은 iPhone 화면이었다. Android 잠금 화면 위젯 캡처는 없어 홈 화면만 보여준다 | HTML 렌더러 결과(`store-assets/play/screenshots/out/`) 사용, 기존 프레임 유지 |
 
 
 ## 변경 이력
@@ -1696,6 +1697,7 @@ Firebase Analytics 이벤트로 수집한다. 기존 개인정보처리방침에
 | v1.6 | 2026-12-11 | 녹음 즉시 폐기(D-13)와 App Store·Play 신고 기준 확정, 최초 이용 시 음성 데이터 처리 동의(D-14, PA-10, `speech_consents`, `CONSENT_REQUIRED`) 추가. R-16·R-42·R-44를 결정으로 대체, R-78~R-83 추가 |
 | v1.7 | 2026-12-11 | Google TTS 인증을 API 키로 변경(D-15). 시크릿 `GOOGLE_SERVICE_ACCOUNT_JSON` → `GOOGLE_TTS_API_KEY`. R-84 추가 |
 | v1.8 | 2026-12-11 | Phase 0 결과 반영: Azure 응답 구조·IPA 기호(6.4), Insertion 미반환, 인식 문장 `Lexical`, TTS MP3 형식. R-85~R-87 추가 |
+| v1.17 | 2026-12-15 | Play 휴대전화 스크린샷을 Galaxy 스타일 기기 목업과 Android 캡처로 다시 제작(R-136) |
 | v1.16 | 2026-12-14 | iOS 발음 평가 보상형 광고 단위 형식 오류(보상형 전면 광고로 생성됨) 수정. iOS·Android 발음 평가 광고 단위 교체와 광고 실패 원인 기록(R-135) |
 | v1.15 | 2026-12-13 | 녹음 시작 지연 단축(R-127). 출시 전 점검 반영: iOS Firebase 초기화 복구, 위젯 빌드 번호, 루트 오류 화면, 위젯 브리지 검사(R-128~R-131), 마이크 준비 중 화면(R-132), 방침·약관 반영과 블로그 문서 통일(R-133), 2.0.0 스토어 스크린샷(R-134) |
 | v1.14 | 2026-12-13 | 녹음이 멈추는 문제(재생 직후 세션 비활성화)와 업로드 실패(Expo fetch의 FormData) 수정. R-125, R-126 추가 |
