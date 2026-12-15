@@ -87,7 +87,7 @@ src/
   widget/            위젯 데이터 저장·갱신
   ads/ analytics/ notifications/ legal/ store/ theme/ ui/
 native/              iOS·Android 위젯과 브리지 원본 소스
-plugins/             Expo config plugin (위젯 타깃, SceneDelegate, Pod 설정)
+plugins/             Expo config plugin (위젯 타깃, SceneDelegate, Pod 설정, Android 릴리스 서명)
 supabase/
   migrations/        DB 스키마·정책 함수
   functions/         Edge Functions (_shared: TTS·Azure·피드백·SSV 공용 모듈)
@@ -145,6 +145,10 @@ npm run android   # Android 개발 빌드 실행
 `ios/`, `android/`는 Expo Prebuild가 만드는 산출물이라 Git에서 추적하지 않습니다. 처음 받았거나 `app.config.js`·`plugins/`를 바꿨다면 `npx expo prebuild`로 다시 생성하세요.
 
 개발 빌드에서는 Google 테스트 광고가 표시됩니다.
+
+#### Android 릴리스 서명
+
+`plugins/withAndroidReleaseSigning.js`가 prebuild 때 `android/app/build.gradle`에 릴리스 서명 설정을 넣습니다. 프로젝트 루트에 `keystore.properties`(`storeFile`, `storePassword`, `keyAlias`, `keyPassword`)와 키스토어(`*.jks`)를 두면 `./gradlew bundleRelease`가 바로 업로드 키로 서명합니다. `storeFile`은 절대 경로, `keystore.properties` 기준 상대 경로, 또는 파일 이름만 맞아도 됩니다. 두 파일이 없으면 debug 키로 서명하지 않고 릴리스 빌드를 멈춥니다. 디버그 빌드는 영향이 없습니다.
 
 #### 한글 경로에서 iOS 빌드가 실패할 때
 

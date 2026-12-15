@@ -134,6 +134,7 @@ module.exports = {
       "expo-font",
       "./plugins/withPodDeploymentTarget",
       "./plugins/withSceneLifecycle",
+      "./plugins/withAndroidReleaseSigning",
       "expo-router",
       "expo-notifications",
       "expo-apple-authentication",
