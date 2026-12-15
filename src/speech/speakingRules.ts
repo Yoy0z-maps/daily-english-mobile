@@ -100,6 +100,35 @@ export const latencyBucket = (ms: number) => {
   return '8s+';
 };
 
+// Why a reward ad failed (R-135). The SDK reports a wrong ad-unit format as `no-fill`, so the
+// message is checked first: that was the iOS 2.0.0 outage, and a plain no-fill hid it.
+export type RewardAdFailReason =
+  | 'format_mismatch'
+  | 'no_fill'
+  | 'network'
+  | 'invalid_request'
+  | 'timeout'
+  | 'show_failed'
+  | 'other';
+
+export const rewardAdErrorCode = (error: unknown) => {
+  const code = (error as { code?: unknown } | null)?.code;
+  return typeof code === 'string' ? code : undefined;
+};
+
+export const classifyRewardAdLoadError = (error: unknown): RewardAdFailReason => {
+  const message = (error as { message?: unknown } | null)?.message;
+  if (typeof message === 'string' && /doesn't match format/i.test(message)) return 'format_mismatch';
+  const code = rewardAdErrorCode(error)?.replace(/^googleMobileAds\//, '');
+  if (code === 'no-fill') return 'no_fill';
+  if (code === 'network-error') return 'network';
+  if (code === 'timeout') return 'timeout';
+  if (code === 'invalid-request' || code === 'invalid-argument' || code === 'app-id-missing') {
+    return 'invalid_request';
+  }
+  return 'other';
+};
+
 /** "+8" / "-3" / "±0" for the comparison line (UI_SPEC 5, R-07). */
 export const formatScoreDiff = (previous: number, current: number) => {
   const diff = Math.round(current) - Math.round(previous);

@@ -3,7 +3,7 @@
 | 항목 | 내용 |
 |---|---|
 | 프로젝트명 | 오늘의 문장 (Daily English Sentence) |
-| 문서 버전 | v1.15 |
+| 문서 버전 | v1.16 |
 | 작성일 | 2026-12-11 |
 | 이전 버전 | v1.0 초안, v1.1 코드베이스 정합, v1.2~v1.9 결정·구현 반영 |
 | 부속 문서 | [`voice/UI_SPEC.md`](voice/UI_SPEC.md), [`voice/COPY.md`](voice/COPY.md), [`voice/PHONEME_GUIDE.md`](voice/PHONEME_GUIDE.md), [`voice/PRIVACY_AMENDMENT.md`](voice/PRIVACY_AMENDMENT.md) |
@@ -1410,7 +1410,7 @@ Firebase Analytics 이벤트로 수집한다. 기존 개인정보처리방침에
 | `assessment_result` | `score_bucket`, `latency_bucket` |
 | `assessment_error` | `code` |
 | `assessment_limit_reached` | `rewarded_remaining` |
-| `assessment_reward_offer` | `shown`, `filled` |
+| `assessment_reward_offer` | `shown`, `filled`, `fail_reason`(광고가 실패했을 때만, R-135) |
 | `assessment_reward_credited` | `latency_bucket` |
 
 | 지표 | 정의 |
@@ -1680,6 +1680,7 @@ Firebase Analytics 이벤트로 수집한다. 기존 개인정보처리방침에
 | R-132 | 마이크가 열리는 동안(`starting`) 스피너 대신 녹음 화면을 바로 보여주고, 남은 시간 자리에 "마이크 준비 중"을 표시한다. 정지 버튼은 R-04에 따라 비활성이다 | 패널 전체가 스피너로 바뀌었다가 녹음 화면으로 다시 바뀌어, 0.3초여도 로딩으로 느껴졌다. 남은 시간을 미리 보여주면 녹음 전에 말을 시작해 앞부분이 잘릴 수 있어 문구로 구분한다 | 스피너 유지. 실기기에서 체감 확인 |
 | R-133 | 블로그의 개인정보처리방침을 앱 안 방침과 같은 문장으로 바꾸고, 없던 이용약관 페이지(`/apps/daily-english-sentence/terms-of-use`)를 만든다. 블로그 문안은 앱 `src/legal/documents.ts`에서 생성한 데이터 파일을 쓴다 | 스토어에 등록하는 방침 주소는 블로그 페이지인데, 블로그 방침(2026-09-12)은 앱 방침보다 오래되어 Firebase Analytics, 만 14세 이상 조건 등이 빠져 있었다. 두 문서가 다르면 어느 쪽이 유효한지 불분명하다 | 블로그 문안을 따로 관리. 법률 검토(Q-07) 때 두 문서를 함께 확인 |
 | R-134 | 2.0.0 스토어 스크린샷은 실제 앱 화면을 다시 찍어 만든다. 홈·상세 컷은 재생 아이콘과 듣고 따라 말해보기 카드가 보이게 교체하고, 녹음 중 화면과 결과 화면을 폰 두 대로 담은 말하기 컷을 새로 넣는다. 로컬 Supabase의 프리미엄 테스트 계정(광고 없음, 오늘 학습 완료 1·1·1, 문장 저장)으로 찍는다. 결과 화면의 점수와 단어는 서버 피드백 규칙(`buildFeedback`)으로 만든 예시 결과(종합 86, look·I'll 연습)를 넣는다. Android 녹음 컷은 상태 표시줄의 마이크 표시만 같은 배경 캡처의 상태 표시줄로 바꾼다. 원본은 `store-assets/app-store/raw/`, `store-assets/play/screenshots/raw/`. Figma(오늘의 문장 - App Store Screenshots, Store Assets 페이지)는 홈 프레임 화면을 교체하고 `Screenshot 2 - Listen (Detail)`, `Screenshot 6 - Speaking`, `Android Screenshot 5 - Listen (Detail)`, `Android Screenshot 6 - Speaking`을 추가했다. Android 프레임에는 Android 캡처를 넣고 상태 표시줄이 보이게 위쪽 기준으로 자른다. iOS 프레임 내보내기는 `src/assets/screenshots/` | 운영 데이터를 만들지 않기로 했고 로컬에는 Azure 키가 없어, 사용자가 결과 화면을 예시 데이터로 찍기로 정했다. 상세 컷이 이제 듣기 기능을 보여 주므로 Play 문구도 "원어민 음성으로 듣고 따라 말해요"로 바꿨다 | 운영 계정으로 실제 평가 실행, 로컬에 Azure 키를 넣고 실제 평가 |
+| R-135 | 발음 평가 보상형 광고 단위를 AdMob에서 **보상형** 형식으로 새로 만들어 iOS(`…/5243562002`)·Android(`…/3774392658`) 모두 교체한다(R-123의 기본값 변경). 2.0.0의 iOS 단위(`…/2468840418`)는 보상형 전면 광고 형식이라 앱의 `RewardedAd` 로드가 매번 `Ad unit doesn't match format`으로 실패했고, 앱은 이를 no-fill로 처리해 "지금은 광고를 불러올 수 없어요"만 보였다. 광고 실패 원인은 `assessment_reward_offer`의 `fail_reason`(`format_mismatch`, `no_fill`, `network`, `invalid_request`, `timeout`, `show_failed`, `other`)과 경고 로그로 남기고, 보상 토큰 발급 실패도 서버 코드를 로그로 남긴다. SDK는 형식 불일치를 `no-fill` 코드로 보내므로 메시지로 먼저 구분한다 | AdMob 광고 단위 형식은 만든 뒤 바꿀 수 없다. 코드에서 iOS만 보상형 전면 광고로 불러오면 플랫폼마다 형식이 달라지고, 보상형 전면 광고는 사용자가 고르지 않은 전환 시점에 띄우는 형식이라 사용자가 버튼을 눌러 보는 이 기능과 맞지 않는다. 개발 빌드는 테스트 단위만 써서(R-123) 출시 전에 운영 단위를 불러 본 적이 없었다. 기존 2.0.0 iOS 앱은 업데이트 전까지 광고 보상을 받을 수 없다. 이전 iOS 단위는 보관처리했다. 이전 Android 단위(`…/1971368150`)의 형식은 확인하지 못했지만 두 플랫폼을 같은 시점에 만든 보상형 단위로 맞췄다. 기록: `docs/diagnostics/ios-speech-reward-ad-format-mismatch.md` | iOS만 `RewardedInterstitialAd`로 로드 |
 
 
 ## 변경 이력
@@ -1695,6 +1696,7 @@ Firebase Analytics 이벤트로 수집한다. 기존 개인정보처리방침에
 | v1.6 | 2026-12-11 | 녹음 즉시 폐기(D-13)와 App Store·Play 신고 기준 확정, 최초 이용 시 음성 데이터 처리 동의(D-14, PA-10, `speech_consents`, `CONSENT_REQUIRED`) 추가. R-16·R-42·R-44를 결정으로 대체, R-78~R-83 추가 |
 | v1.7 | 2026-12-11 | Google TTS 인증을 API 키로 변경(D-15). 시크릿 `GOOGLE_SERVICE_ACCOUNT_JSON` → `GOOGLE_TTS_API_KEY`. R-84 추가 |
 | v1.8 | 2026-12-11 | Phase 0 결과 반영: Azure 응답 구조·IPA 기호(6.4), Insertion 미반환, 인식 문장 `Lexical`, TTS MP3 형식. R-85~R-87 추가 |
+| v1.16 | 2026-12-14 | iOS 발음 평가 보상형 광고 단위 형식 오류(보상형 전면 광고로 생성됨) 수정. iOS·Android 발음 평가 광고 단위 교체와 광고 실패 원인 기록(R-135) |
 | v1.15 | 2026-12-13 | 녹음 시작 지연 단축(R-127). 출시 전 점검 반영: iOS Firebase 초기화 복구, 위젯 빌드 번호, 루트 오류 화면, 위젯 브리지 검사(R-128~R-131), 마이크 준비 중 화면(R-132), 방침·약관 반영과 블로그 문서 통일(R-133), 2.0.0 스토어 스크린샷(R-134) |
 | v1.14 | 2026-12-13 | 녹음이 멈추는 문제(재생 직후 세션 비활성화)와 업로드 실패(Expo fetch의 FormData) 수정. R-125, R-126 추가 |
 | v1.13 | 2026-12-13 | Phase 4 구현 반영: 체크리스트, R-111~R-124 추가. 출시 버전을 2.0.0으로 변경 |

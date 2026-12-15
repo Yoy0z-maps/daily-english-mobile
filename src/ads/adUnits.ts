@@ -20,13 +20,15 @@ const productionRewardedIds = {
 };
 
 // Pronunciation assessment rewards use their own units: their SSV callback credits evaluations (PRD 5.10).
+// Each unit must be created as "Rewarded", not "Rewarded interstitial": a format mismatch fails every
+// load, and the format cannot be changed later (R-135). Keep ADMOB_ASSESSMENT_REWARDED_AD_UNIT_IDS in step.
 const productionSpeechRewardedIds = {
   android:
     process.env.EXPO_PUBLIC_ADMOB_ANDROID_SPEECH_REWARDED_UNIT_ID ??
-    'ca-app-pub-3780332868290454/1971368150',
+    'ca-app-pub-3780332868290454/3774392658',
   ios:
     process.env.EXPO_PUBLIC_ADMOB_IOS_SPEECH_REWARDED_UNIT_ID ??
-    'ca-app-pub-3780332868290454/2468840418'
+    'ca-app-pub-3780332868290454/5243562002'
 };
 
 const selectProductionId = (ids: typeof productionBannerIds) => {

@@ -489,13 +489,19 @@ export default function SpeakingScreen() {
         afterCredit();
         return;
       }
+      // Same toast as an ad failure, so log the server code to tell the two apart (R-135).
+      console.warn('발음 평가 보상 토큰을 받지 못했습니다.', issued.code);
       showToast(assessCopy.reward.noFillToast);
       changePhase('limit_reached');
       return;
     }
 
-    const { outcome, filled } = await watch(issued.token);
-    logAnalyticsEvent('assessment_reward_offer', { shown: outcome !== 'no_fill', filled });
+    const { outcome, filled, failReason } = await watch(issued.token);
+    logAnalyticsEvent('assessment_reward_offer', {
+      shown: outcome !== 'no_fill',
+      filled,
+      ...(failReason ? { fail_reason: failReason } : {})
+    });
     if (!mountedRef.current) return;
     if (outcome !== 'earned') {
       showToast(outcome === 'no_fill' ? assessCopy.reward.noFillToast : assessCopy.reward.notCompletedToast);

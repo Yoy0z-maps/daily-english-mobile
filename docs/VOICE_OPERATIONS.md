@@ -42,6 +42,9 @@ Azure 키가 없으면 평가 요청은 `FEATURE_DISABLED`로 응답한다. 광�
 2. 시크릿 설정(2장)
 3. 함수 배포: `npx supabase functions deploy assess-pronunciation admob-reward-callback --project-ref <ref>`
 4. AdMob 콘솔 > 발음 평가 보상형 광고 단위(iOS·Android) > 서버 측 확인 콜백 URL에 `https://<ref>.supabase.co/functions/v1/admob-reward-callback` 입력, "URL 확인" 실행. 보상 항목은 `평가`, 수량 `1`
+   - 광고 단위 형식은 반드시 **보상형**이어야 한다. **보상형 전면 광고**로 만들면 앱의 로드가 매번 `Ad unit doesn't match format`으로 실패하고, 사용자에게는 "지금은 광고를 불러올 수 없어요"만 보인다. 형식은 만든 뒤 바꿀 수 없으므로 새 단위를 만들어야 한다(R-135)
+   - 단위를 바꾸면 앱 `src/ads/adUnits.ts` 기본값과 시크릿 `ADMOB_ASSESSMENT_REWARDED_AD_UNIT_IDS`를 함께 바꾼다. 이전 앱이 쓰는 단위 ID는 시크릿에서 빼지 않는다
+   - 개발 빌드는 Google 테스트 단위만 쓰므로(R-123), 출시 전에 운영 단위가 실제로 로드되는지 따로 확인한다. 시뮬레이터는 자동으로 테스트 기기라서, 형식과 앱 연결이 맞으면 운영 단위에서도 테스트 광고가 나온다
 5. 데모 계정 한도 확인(6장)
 6. 출시 전까지 평가를 막아 두려면 `assessment_enabled = false`(5장). 앱 2.0.0 배포와 함께 켠다
 

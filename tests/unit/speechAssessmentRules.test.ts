@@ -6,6 +6,7 @@ import {
 } from '@/speech/assessment';
 import {
   alignWordsToReference,
+  classifyRewardAdLoadError,
   displayScore,
   durationBucket,
   formatScoreDiff,
@@ -160,5 +161,31 @@ describe('analytics buckets', () => {
     expect(formatScoreDiff(76, 84)).toBe('+8');
     expect(formatScoreDiff(84.4, 80)).toBe('-4');
     expect(formatScoreDiff(80, 80.2)).toBe('±0');
+  });
+});
+
+describe('reward ad failure reasons (R-135)', () => {
+  const sdkError = (code: string, message: string) => Object.assign(new Error(`[${code}] ${message}`), { code });
+
+  it('reports a wrong ad-unit format separately even though the SDK calls it no-fill', () => {
+    // Exact error the 2.0.0 iOS speech unit (a rewarded interstitial unit) returned.
+    expect(
+      classifyRewardAdLoadError(
+        sdkError('googleMobileAds/no-fill', "Ad unit doesn't match format. <https://support.google.com/admob/answer/9905175#4>")
+      )
+    ).toBe('format_mismatch');
+  });
+
+  it('maps SDK codes to reasons', () => {
+    expect(classifyRewardAdLoadError(sdkError('googleMobileAds/no-fill', 'No ad to show.'))).toBe('no_fill');
+    expect(classifyRewardAdLoadError(sdkError('googleMobileAds/network-error', 'offline'))).toBe('network');
+    expect(classifyRewardAdLoadError(sdkError('googleMobileAds/invalid-request', 'bad unit'))).toBe('invalid_request');
+    expect(classifyRewardAdLoadError(sdkError('googleMobileAds/app-id-missing', 'missing'))).toBe('invalid_request');
+    expect(classifyRewardAdLoadError(sdkError('googleMobileAds/internal-error', 'oops'))).toBe('other');
+  });
+
+  it('treats anything without a code as other', () => {
+    expect(classifyRewardAdLoadError(undefined)).toBe('other');
+    expect(classifyRewardAdLoadError(new Error('boom'))).toBe('other');
   });
 });

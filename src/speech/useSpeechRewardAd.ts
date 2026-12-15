@@ -8,9 +8,10 @@ import { useCallback, useEffect, useRef } from 'react';
 import { AdEventType, RewardedAd, RewardedAdEventType } from 'react-native-google-mobile-ads';
 
 import { speechRewardedAdUnitId } from '@/ads/adUnits';
+import { classifyRewardAdLoadError, rewardAdErrorCode, type RewardAdFailReason } from '@/speech/speakingRules';
 
 export type RewardWatchOutcome = 'earned' | 'not_completed' | 'no_fill';
-export type RewardWatchResult = { outcome: RewardWatchOutcome; filled: boolean };
+export type RewardWatchResult = { outcome: RewardWatchOutcome; filled: boolean; failReason?: RewardAdFailReason };
 
 const LOAD_TIMEOUT_MS = 15_000;
 
@@ -31,30 +32,42 @@ export const useSpeechRewardAd = () => {
           serverSideVerificationOptions: { customData: token }
         });
 
-        const finish = (outcome: RewardWatchOutcome) => {
+        // failReason is set only when the ad itself failed, not when the user closed it early.
+        const finish = (outcome: RewardWatchOutcome, failReason?: RewardAdFailReason, error?: unknown) => {
           if (settled) return;
           settled = true;
           clearTimeout(loadTimer);
           unsubscribe();
           cleanupRef.current = null;
-          resolve({ outcome, filled: loaded });
+          if (failReason) {
+            // Every no-fill toast looked the same, which hid a wrong ad-unit format (R-135).
+            // Only the SDK's code and message are logged, never the SSV token.
+            console.warn('발음 평가 보상형 광고를 보여주지 못했습니다.', {
+              reason: failReason,
+              code: rewardAdErrorCode(error),
+              message: (error as { message?: unknown } | null)?.message
+            });
+          }
+          resolve({ outcome, filled: loaded, ...(failReason ? { failReason } : {}) });
         };
 
         const loadTimer = setTimeout(() => {
-          if (!loaded) finish('no_fill');
+          if (!loaded) finish('no_fill', 'timeout');
         }, LOAD_TIMEOUT_MS);
 
-        const unsubscribe = ad.addAdEventsListener(({ type }) => {
+        const unsubscribe = ad.addAdEventsListener(({ type, payload }) => {
           if (type === RewardedAdEventType.LOADED) {
             loaded = true;
             clearTimeout(loadTimer);
-            ad.show().catch(() => finish('no_fill'));
+            ad.show().catch((error: unknown) => finish('no_fill', 'show_failed', error));
           } else if (type === RewardedAdEventType.EARNED_REWARD) {
             earned = true;
           } else if (type === AdEventType.CLOSED) {
             finish(earned ? 'earned' : 'not_completed');
           } else if (type === AdEventType.ERROR) {
-            finish(earned ? 'earned' : loaded ? 'not_completed' : 'no_fill');
+            if (earned) finish('earned');
+            else if (loaded) finish('not_completed', 'show_failed', payload);
+            else finish('no_fill', classifyRewardAdLoadError(payload), payload);
           }
         });
 
@@ -62,8 +75,8 @@ export const useSpeechRewardAd = () => {
 
         try {
           ad.load();
-        } catch {
-          finish('no_fill');
+        } catch (error) {
+          finish('no_fill', classifyRewardAdLoadError(error), error);
         }
       }),
     []
