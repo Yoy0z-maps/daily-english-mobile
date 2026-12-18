@@ -280,3 +280,21 @@ export const issueRewardToken = async (): Promise<RewardTokenResult> => {
   }
   return { ok: false, code: typeof data.code === 'string' ? data.code : 'UNKNOWN', quota: parseQuota(data.quota) };
 };
+
+export type RewardClaimResult = { ok: boolean; code: string | null; quota: SpeechQuota | null };
+
+/**
+ * Reports that the rewarded ad granted its reward. The server counts the evaluation at once instead
+ * of waiting for AdMob's SSV callback, which confirms it later (R-138).
+ */
+export const claimRewardToken = async (token: string): Promise<RewardClaimResult> => {
+  const { data, error } = await getSupabase().rpc('claim_assessment_reward', { p_token: token });
+  if (error || !isRecord(data)) {
+    return { ok: false, code: 'UNKNOWN', quota: null };
+  }
+  return {
+    ok: data.ok === true,
+    code: typeof data.code === 'string' ? data.code : null,
+    quota: parseQuota(data.quota)
+  };
+};

@@ -23,6 +23,7 @@ import { useAdMob } from '@/ads/AdMobProvider';
 import { logAnalyticsEvent } from '@/analytics/AnalyticsProvider';
 import { useContent } from '@/content/ContentProvider';
 import {
+  claimRewardToken,
   grantSpeechConsent,
   isRetryableCode,
   issueRewardToken,
@@ -109,7 +110,8 @@ const REWARD_NOTE_HIDDEN = new Set<Phase>([
 
 const MY_RECORDING_KEY = 'speaking:my-recording';
 const REWARD_POLL_MS = 1500;
-// The learner records while this runs, so it can wait longer than the old 10 s spinner (R-137).
+// Fallback when the claim fails (R-138): the learner records while this runs, so it can wait
+// longer than the old 10 s spinner (R-137).
 const REWARD_WAIT_MS = 30_000;
 const STOP_ENABLE_MS = 1000;
 const LEVEL_BARS = 9;
@@ -503,16 +505,28 @@ export default function SpeakingScreen() {
     changePhase(recordingRef.current ? 'recorded' : 'idle');
   };
 
-  /** Polls the quota until the AdMob callback has credited the reward, or REWARD_WAIT_MS passes. */
-  const waitForRewardCredit = async (id: string, rewardedBefore: number): Promise<RewardCredit> => {
+  /**
+   * Claims the watched ad so the server counts the evaluation at once (R-138). Only when the claim
+   * fails (no connection, an old server) does it poll until AdMob's SSV callback credits the
+   * reward, or REWARD_WAIT_MS passes (R-137).
+   */
+  const waitForRewardCredit = async (id: string, token: string, rewardedBefore: number): Promise<RewardCredit> => {
     const startedAt = Date.now();
-    let latest: SpeechQuota | null = null;
+    const claim = await claimRewardToken(token);
+    if (claim.quota) setSpeechQuota(id, claim.quota);
+    if (claim.ok) {
+      logAnalyticsEvent('assessment_reward_credited', { latency_bucket: latencyBucket(Date.now() - startedAt), via: 'claim' });
+      return { credited: true, quota: claim.quota };
+    }
+    console.warn('발음 평가 광고 보상을 바로 반영하지 못해 AdMob 확인을 기다립니다.', claim.code);
+
+    let latest: SpeechQuota | null = claim.quota;
     while (Date.now() - startedAt < REWARD_WAIT_MS) {
       await sleep(REWARD_POLL_MS);
       if (!mountedRef.current) break;
       latest = (await refreshSpeechQuota(id)) ?? latest;
       if (isRewardCredited(latest, rewardedBefore)) {
-        logAnalyticsEvent('assessment_reward_credited', { latency_bucket: latencyBucket(Date.now() - startedAt) });
+        logAnalyticsEvent('assessment_reward_credited', { latency_bucket: latencyBucket(Date.now() - startedAt), via: 'ssv' });
         return { credited: true, quota: latest };
       }
     }
@@ -553,10 +567,9 @@ export default function SpeakingScreen() {
       return;
     }
 
-    // The server credits through the AdMob callback, which can take longer than the learner
-    // should wait on a spinner. Go straight back to recording and check in the background;
-    // submit() waits for the credit if it has not landed yet (R-137).
-    const credit = waitForRewardCredit(userId, rewardedBefore);
+    // Go straight back to recording while the claim runs in the background (well under a second);
+    // submit() waits for it if the learner is faster (R-137, R-138).
+    const credit = waitForRewardCredit(userId, issued.token, rewardedBefore);
     rewardCreditRef.current = credit;
     setIsRewardPending(true);
     showToast(assessCopy.reward.creditedToast);

@@ -47,6 +47,7 @@ Azure 키가 없으면 평가 요청은 `FEATURE_DISABLED`로 응답한다. 광�
    - 개발 빌드는 Google 테스트 단위만 쓰므로(R-123), 출시 전에 운영 단위가 실제로 로드되는지 따로 확인한다. 시뮬레이터는 자동으로 테스트 기기라서, 형식과 앱 연결이 맞으면 운영 단위에서도 테스트 광고가 나온다
 5. 데모 계정 한도 확인(6장)
 6. 출시 전까지 평가를 막아 두려면 `assessment_enabled = false`(5장). 앱 2.0.0 배포와 함께 켠다
+7. 앱 2.0.1은 광고 직후 `claim_assessment_reward()`를 부른다(R-138). 마이그레이션 `20261218000100_claim_ad_reward_on_completion.sql`을 앱 심사 제출 전에 적용한다. 함수가 없으면 앱은 SSV를 기다리는 방식으로 동작해 깨지지는 않지만 즉시 지급이 되지 않는다. 함수 재배포는 필요 없다
 
 ## 4. 설정 값 (`speech_settings`)
 
@@ -171,6 +172,15 @@ select g.learning_date, g.status, count(*)
   from public.ad_reward_grants g
  where g.created_at > now() - interval '14 days'
  group by 1, 2 order by 1 desc, 2;
+
+-- 앱이 시청 완료를 알렸는데 1시간이 지나도 SSV가 오지 않은 보상(R-138, DEC-32).
+-- never_confirmed 비율이 계속 늘면 광고 없이 claim하는 악용을 의심하고 SSV 전용으로 되돌린다.
+select g.learning_date,
+       count(*) filter (where g.claimed_at is not null) as claimed,
+       count(*) filter (where g.status = 'claimed' and g.claimed_at < now() - interval '1 hour') as never_confirmed
+  from public.ad_reward_grants g
+ where g.created_at > now() - interval '14 days'
+ group by 1 order by 1 desc;
 ```
 
 ### 7.5 동의 현황
