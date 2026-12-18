@@ -97,7 +97,7 @@ module.exports = {
   expo: {
     name: "오늘의 문장",
     slug: "daily-english-sentence",
-    version: "2.0.1",
+    version: "2.0.2",
     orientation: "portrait",
     icon: "./src/assets/icon/icon.png",
     scheme: "dailyenglish",
@@ -112,7 +112,7 @@ module.exports = {
       bundleIdentifier: IOS_BUNDLE_IDENTIFIER,
       appleTeamId: APPLE_TEAM_ID,
       supportsTablet: true,
-      buildNumber: "13",
+      buildNumber: "14",
       entitlements: {
         "com.apple.security.application-groups": [APP_GROUP_IDENTIFIER],
       },
@@ -123,8 +123,8 @@ module.exports = {
     android: {
       ...(HAS_FIREBASE_ANDROID ? { googleServicesFile: FIREBASE_ANDROID_FILE } : {}),
       package: "com.dailyenglish.sentences",
-      // Google Play accepts only a versionCode higher than any upload so far. 2.0.1 is the first upload.
-      versionCode: 1,
+      // Google Play accepts only a versionCode higher than any upload so far (2.0.1 was 1).
+      versionCode: 2,
     },
     web: {
       bundler: "metro",
