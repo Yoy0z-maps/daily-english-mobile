@@ -158,9 +158,9 @@
 스크롤 화면 하나에 위에서부터 다음 영역을 둔다. 결과는 별도 라우트 없이 같은 화면 하단에 표시한다 [R-03].
 
 1. **문장 카드**: 영어 문장(22pt, 굵게), 한국어 뜻, `AudioPlayButton pill` + `PlaybackRateButton`
-2. **할당량 칩**: `quota.chip` (예: "오늘 남은 평가 2회"). 광고 보상이 남아 있으면 `quota.chip_reward`를 덧붙인다. 게스트에게는 숨긴다.
-3. **녹음 영역**: 상태별 내용(4.3절)
-4. **결과 영역**: `completed`일 때만 표시(5장)
+2. **녹음 영역**: 상태별 내용(4.3절)
+3. **결과 영역**: `completed`일 때만 표시(5장)
+4. **광고 안내 문구**: 무료 평가를 다 쓰고 광고 보상이 남아 있으면(`remaining_today = 0`, `reward_available`, 광고 표시 가능) 맨 아래에 회색 글씨로 `quota.exhausted_note`를 보여준다. 한도 카드(같은 내용을 이미 안내한다), 광고·반영 대기 중, 게스트·동의 전에는 숨긴다 [R-137]. 남은 횟수 칩은 두지 않는다.
 
 ### 4.2 상태 머신
 
@@ -177,8 +177,8 @@
 | `completed` | 결과 수신. **진입 즉시 녹음 버퍼·파일 삭제** (D-13) [R-83] | 녹음 영역 숨김, 결과 영역 표시. 내 녹음 듣기는 없다 | 다시 말하기 → `idle` (새 `request_id`) |
 | `error` | 오류. 재시도할 수 있도록 녹음은 유지 | 오류 문구(`COPY.md` 5장) + 재시도·다시 녹음 | 재시도 → `analyzing` (같은 `request_id`) / 다시 녹음 → `idle` / `CONSENT_REQUIRED` → `consent_required`(녹음 삭제) |
 | `limit_reached` | 일일·호출·예산 한도 | 한도 카드(4.5절) | 광고 보기 → `reward_loading` |
-| `reward_loading` | 광고 로드·표시 중 | 스피너 `reward.loading` | 보상 이벤트 → `reward_pending` / 실패 → `limit_reached` + 토스트 |
-| `reward_pending` | 서버 반영 대기(최대 10초) | 스피너 `reward.pending` | 횟수 증가 확인 → `recorded`(녹음이 있으면) 또는 `idle` / 시간 초과 → `limit_reached` + 토스트 `reward.delayed` |
+| `reward_loading` | 광고 로드·표시 중 | 스피너 `reward.loading` | 보상 이벤트 → 토스트 `reward.credited` + `recorded`(녹음이 있으면) 또는 `idle`, 서버 반영은 뒤에서 확인 [R-137] / 실패 → `limit_reached` + 토스트 |
+| `reward_pending` | 광고 뒤 "발음 평가 받기"를 눌렀는데 서버 반영이 아직 확인되지 않음 | 스피너 `reward.pending` | 반영 확인 → `analyzing` / 광고 뒤 30초가 지나도 미반영 → `limit_reached`(녹음 유지) + 토스트 `reward.delayed` [R-137] |
 
 세부 규칙:
 
@@ -189,6 +189,7 @@
 - 녹음 버퍼·파일은 `completed` 진입, 다시 녹음, 취소, 화면 이탈, 백그라운드 전환 중 가장 먼저 일어나는 시점에 삭제한다(PRD 5.4절).
 - `recorded` 상태에서 "발음 평가 받기"를 누르기 전에 남은 횟수가 0이면 바로 `limit_reached`로 간다. 녹음은 유지해서, 광고를 본 뒤 그대로 평가할 수 있게 한다.
 - 화면에 들어올 때와 "다시 말하기"를 누를 때 이미 평가할 수 없으면 녹음 전에 `limit_reached`로 간다 [R-112].
+- 광고 보상은 광고를 끝까지 본 즉시 반영된 것으로 보고 녹음 화면으로 돌아간다. 서버 반영(SSV)은 1.5초 간격으로 최대 30초 동안 뒤에서 확인한다. 반영 전에 평가를 요청하면 `reward_pending`에서 기다린다. 30초 안에 반영되지 않으면 토스트 `reward.delayed`를 보여주고, 마이크 앞(`idle`)이면 `limit_reached`로 돌아간다. 녹음 중이면 그대로 두고 평가 요청 때 한도 카드로 보낸다 [R-137].
 
 ### 4.3 녹음 영역 와이어프레임
 
@@ -198,7 +199,7 @@
 │        (🎙)          │        │   ◜  7초 남음  ◝      │        │ [▶ 내 녹음 듣기]       │
 │ 버튼을 누르고 문장을  │        │      (■ 정지)         │        │ [↺ 다시 녹음]          │
 │ 소리 내어 읽어 주세요 │        │   ▁▃▅▇▅▃▁ (레벨)     │        │ [   발음 평가 받기   ]  │
-│ 최대 10초까지 녹음돼요 │        │     [녹음 취소]       │        │ 오늘 2회 남음           │
+│ 최대 10초까지 녹음돼요 │        │     [녹음 취소]       │        │ 평가 후 녹음은 삭제돼요  │
 └─────────────────────┘        └─────────────────────┘        └─────────────────────┘
 ```
 
@@ -381,4 +382,4 @@
 | `assessment_result` / `assessment_error` | 평가 응답 |
 | `assessment_limit_reached` | `limit_reached` 진입 |
 | `assessment_reward_offer` | 광고 버튼 노출·광고 로드 결과 |
-| `assessment_reward_credited` | `reward_pending` 성공 |
+| `assessment_reward_credited` | 광고 뒤 서버 반영 확인(뒤에서 확인, R-137) |

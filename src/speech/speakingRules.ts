@@ -73,6 +73,17 @@ export const limitCardKind = (reason: LimitReason, quota: SpeechQuota | null, ad
   return adsAllowed && quota?.reward_available ? 'daily_reward' : 'daily_done';
 };
 
+/**
+ * R-137: the free evaluations are used up but an ad can still add one, so the screen says so in a
+ * gray note. Replaces the "오늘 남은 평가 n회 · 광고로 n회 더" chip.
+ */
+export const showsRewardNote = (quota: SpeechQuota | null, adsAllowed: boolean) =>
+  limitReasonForQuota(quota) === 'daily' && limitCardKind('daily', quota, adsAllowed) === 'daily_reward';
+
+/** The SSV credit shows up as one more reward or a free evaluation left (R-118). */
+export const isRewardCredited = (latest: SpeechQuota | null, rewardedBefore: number) =>
+  Boolean(latest && (latest.rewarded_today > rewardedBefore || latest.remaining_today > 0));
+
 // ---------------------------------------------------------------------------
 // Analytics buckets (PRD 17: ranges only, never raw values)
 // ---------------------------------------------------------------------------

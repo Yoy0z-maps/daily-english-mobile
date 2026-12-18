@@ -61,8 +61,7 @@ export const speechCopy = {
 export const assessCopy = {
   quota: {
     remainingShort: (n: number) => `오늘 ${n}회 평가할 수 있어요`,
-    chip: (n: number) => `오늘 남은 평가 ${n}회`,
-    chipReward: (n: number) => ` · 광고로 ${n}회 더`
+    exhaustedNote: '오늘 기회를 다 소진했어요. 광고 시청을 통해 계속 진행할 수 있어요.'
   },
   screenTitle: '말하기 연습',
   guest: {
