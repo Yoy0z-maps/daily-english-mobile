@@ -28,5 +28,35 @@
     "exampleMeaning": "지갑 넣어, 오늘은 내가 살게.",
     "category": "Daily",
     "level": "A2"
+  },
+  {
+    "sentence": "I'll look into it.",
+    "meaning": "확인해볼게요.",
+    "keyword": "look into",
+    "keywordMeaning": "조사하다 / 살펴보다",
+    "example": "I'll look into the issue and get back to you.",
+    "exampleMeaning": "그 문제를 확인해보고 다시 연락드릴게요.",
+    "category": "Daily",
+    "level": "B1"
+  },
+  {
+    "sentence": "I'll get back to you.",
+    "meaning": "다시 연락드릴게요.",
+    "keyword": "get back to",
+    "keywordMeaning": "~에게 다시 연락하다",
+    "example": "I'll get back to you after I check my schedule.",
+    "exampleMeaning": "일정을 확인한 뒤 다시 연락드릴게요.",
+    "category": "Business",
+    "level": "B1"
+  },
+  {
+    "sentence": "That works for me.",
+    "meaning": "저는 괜찮아요.",
+    "keyword": "work for",
+    "keywordMeaning": "~에게 괜찮다 / 맞다",
+    "example": "Friday afternoon works for me.",
+    "exampleMeaning": "금요일 오후는 저는 괜찮아요.",
+    "category": "Business",
+    "level": "A2"
   }
 ]
