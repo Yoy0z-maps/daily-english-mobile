@@ -3,7 +3,7 @@
 | 항목 | 내용 |
 |---|---|
 | 프로젝트명 | 오늘의 문장 (Daily English Sentence) |
-| 문서 버전 | v1.17 |
+| 문서 버전 | v1.19 |
 | 작성일 | 2026-12-11 |
 | 이전 버전 | v1.0 초안, v1.1 코드베이스 정합, v1.2~v1.9 결정·구현 반영 |
 | 부속 문서 | [`voice/UI_SPEC.md`](voice/UI_SPEC.md), [`voice/COPY.md`](voice/COPY.md), [`voice/PHONEME_GUIDE.md`](voice/PHONEME_GUIDE.md), [`voice/PRIVACY_AMENDMENT.md`](voice/PRIVACY_AMENDMENT.md) |
@@ -28,7 +28,7 @@
 | D-01 | 원어민 음성 듣기는 게스트 포함 전원, 발음 평가는 로그인 사용자만 | 게스트(기기 저장 모드)는 Supabase 세션이 없어 서버 측 사용자별 한도를 적용할 수 없다. 인증 구조를 바꾸지 않는다. |
 | D-02 | TTS는 콘텐츠 게시 시점에 생성하고, 게시 후 문장이 수정되면 재생성 | 콘텐츠는 주 1회 LLM 생성 → 관리자 검수·수정 → 승인 → 게시 흐름이다. |
 | D-03 | iOS·Android 동시 출시 | 앱은 이미 두 스토어에 배포 중이다. |
-| D-04 | 발음 평가는 하루 기본 2회, 이후 보상형 광고 시청으로 추가 | 무료 제공량 안에서 운영하면서 이용량을 늘린다. 보상은 AdMob SSV로 서버에서 검증한다. |
+| D-04 | 발음 평가는 하루 기본 2회, 이후 보상형 광고 시청으로 추가 | 무료 제공량 안에서 운영하면서 이용량을 늘린다. 보상은 AdMob SSV로 서버에서 검증한다. R-138부터는 광고가 끝나면 앱의 시청 완료 신호로 먼저 지급하고 SSV로 사후 확인한다(DEC-32). |
 | D-05 | 단일 릴리스 (TTS와 발음 평가를 함께 출시) | v1.2 결정 |
 | D-06 | 녹음은 최대 10초 | v1.2 결정. 월 분석 예산 효율을 높인다. |
 | D-07 | TTS 음성은 여성 1종, 남성 1종이며 설정 화면에서 선택 | v1.2 결정 |
@@ -196,7 +196,8 @@ PA-08이 P0인 이유: 같은 평가 요청이 다시 들어왔을 때(예: 응�
    └─ 검증 → 한도 예약 → Azure(Korea Central) → 정규화·피드백 → pronunciation_attempts 저장 → 응답
 
 [보상] 앱 → issue_assessment_reward_token() → 보상형 광고(SSV customData = token)
-   └─ AdMob → admob-reward-callback → 서명 검증 → 보상 지급
+   ├─ 보상 이벤트 → 앱 → claim_assessment_reward(token) → 즉시 지급 [R-138]
+   └─ AdMob → admob-reward-callback → 서명 검증 → 지급 확인(앱이 claim하지 않았으면 지급)
 ```
 
 ---
@@ -576,15 +577,16 @@ Azure 호출 결과에 따른 처리:
 2. 앱이 발음 평가 전용 보상형 광고 단위를 로드한다.
    - `serverSideVerificationOptions`에 `{ customData: <token> }`만 넣는다. 로그인 계정 ID(`userId`)는 광고 사업자에게 보내지 않는다 [R-40]. 토큰으로 서버에서 사용자를 찾는다.
    - 리뷰 종료 광고와 같은 광고 단위를 쓰지 않는다. SSV 콜백 URL을 별도로 설정해야 하기 때문이다.
-3. 광고 시청이 끝나면 AdMob이 `admob-reward-callback`을 호출한다.
-4. 함수가 검증을 수행한다.
+3. 광고가 보상 이벤트를 보내면 앱이 바로 `claim_assessment_reward(token)`을 호출한다. 서버는 토큰이 이 사용자의 것이고 `issued` 상태이며 만료되지 않았고 하루 보상 상한 안인지 확인한 뒤 `claimed`로 바꾼다. `claimed`는 그 즉시 평가 횟수에 들어간다 [R-138].
+4. 이와 별도로 AdMob이 `admob-reward-callback`을 호출한다(몇 초에서 몇 분 뒤).
+5. 함수가 검증을 수행한다.
    - Google 공개 키로 ECDSA 서명을 검증한다(키는 캐시).
    - 광고 단위 ID가 설정값과 일치하는지 확인한다.
    - `transaction_id`가 처음 들어온 값인지 확인한다.
-   - 토큰이 존재하고 `issued` 상태이며 만료되지 않았는지 확인한다. 보상은 토큰의 `user_id`에게 지급한다.
-   - 모두 통과하면 `credited`로 바꾼다.
-5. 앱은 보상 이벤트를 받은 뒤 최대 10초 동안 `get_pronunciation_quota()`를 확인해 횟수가 늘어난 것을 반영한다. 늦게 지급되면 "잠시 후 반영돼요"로 안내한다. 같은 학습일 안에 지급되면 유효하다.
-6. 광고를 불러오지 못하면 "지금은 광고를 불러올 수 없어요"로 안내하고 횟수를 지급하지 않는다.
+   - 토큰이 `claimed`이면 이미 지급한 것이므로 만료·상한을 보지 않고 `credited`로 바꿔 확인만 기록한다(중복 지급 없음).
+   - 토큰이 `issued`이면(앱이 claim하지 못했거나 claim하지 않는 2.0.0 앱) 만료되지 않았는지 확인하고 보상은 토큰의 `user_id`에게 지급한다. 모두 통과하면 `credited`로 바꾼다.
+6. 앱은 보상 이벤트를 받으면 바로 녹음 화면으로 돌아가고, 3단계 claim을 뒤에서 처리한다(1초 미만). 평가 요청이 claim보다 빠르면 claim이 끝날 때까지 기다린다. claim이 실패하면(연결 끊김 등) 최대 30초 동안 `get_pronunciation_quota()`로 SSV 지급을 기다리고, 그래도 없으면 "잠시 후 반영돼요"로 안내하고 한도 카드로 돌아간다(R-137). 같은 학습일 안에 지급되면 유효하다.
+7. 광고를 불러오지 못하면 "지금은 광고를 불러올 수 없어요"로 안내하고 횟수를 지급하지 않는다.
 
 **광고 설정**: 기존 `AdMobProvider` 설정(PG 등급, `tagForUnderAgeOfConsent`)을 그대로 따른다. 개발 빌드는 테스트 광고 단위를 사용한다. 광고를 보여주기 전에 재생 중인 음성을 멈춘다.
 
@@ -785,10 +787,11 @@ Azure의 정형 데이터만으로 한국어 피드백을 만든다. LLM은 사�
 | `id` | uuid PK | SSV `custom_data`로 전달하는 토큰 |
 | `user_id` | uuid | `profiles(id) on delete cascade` |
 | `learning_date` | date | 발급 시점의 학습일 |
-| `status` | text | `issued`, `credited`, `expired` |
+| `status` | text | `issued`, `claimed`(앱이 시청 완료를 알림, 횟수에 포함) [R-138], `credited`(SSV 확인), `expired` |
 | `ad_transaction_id` | text, UNIQUE | SSV `transaction_id` |
 | `expires_at` | timestamptz | |
 | `credited_at` | timestamptz | |
+| `claimed_at` | timestamptz | 앱이 시청 완료를 알린 시각 [R-138]. SSV가 끝내 오지 않으면 `claimed`로 남는다 |
 | `created_at` | timestamptz | |
 
 ### 7.5 설정 테이블
@@ -821,12 +824,13 @@ Azure의 정형 데이터만으로 한국어 피드백을 만든다. LLM은 사�
 | `revoke_speech_consent()` | authenticated | 유효한 동의에 `revoked_at` 기록 |
 | `has_speech_consent(p_user_id)` | service_role | 평가 요청 시 동의 확인 |
 | `issue_assessment_reward_token()` | authenticated | 상한·예산 확인 후 토큰 발급 |
+| `claim_assessment_reward(p_token)` | authenticated | 광고 보상 이벤트 직후 즉시 지급(`claimed`). `{ok, code?, quota}`, 코드는 `UNKNOWN_TOKEN`·`TOKEN_EXPIRED`·`REWARD_LIMIT_REACHED`. 다시 불러도 결과가 같다 [R-138] |
 | `reserve_pronunciation_assessment(p_user_id, p_request_id, p_content_id, p_duration_ms)` | service_role | 원자적 예약 |
 | `record_pronunciation_attempt(p_usage_id, 점수…, p_word_details, p_feedback)` | service_role | 성공 결과 저장과 사용량 `success` 확정을 한 트랜잭션으로 처리 |
 | `finalize_pronunciation_usage(p_usage_id, p_status, p_error_code)` | service_role | 실패·무응답 사용량 상태 확정(`no_result`·`failed`·`unknown`) |
 | `speech_quota_state(p_user_id)` | service_role | 한도 스냅샷(앱 RPC·예약·함수 응답이 같은 값을 씀) |
 | `send_speech_alert(p_alert_key, p_min_interval, …)` | service_role | 운영 알림. `speech_alerts`로 같은 키를 간격 안에 다시 보내지 않음 |
-| `credit_ad_reward(p_token, p_transaction_id)` | service_role | 보상 지급(토큰 소유자에게) |
+| `credit_ad_reward(p_token, p_transaction_id)` | service_role | 보상 지급(토큰 소유자에게). `claimed` 토큰은 확인만 기록(`claim_confirmed`) [R-138] |
 | `claim_content_audio(p_content_id, p_target, p_voice_key)` 외 TTS 함수 | service_role | TTS 선점·완료·실패·백필(7.1절) |
 
 `get_pronunciation_quota()` 반환 필드:
@@ -1333,7 +1337,7 @@ Azure의 정형 데이터만으로 한국어 피드백을 만든다. LLM은 사�
 - [x] 마이크 권한 흐름, 내 녹음 재생 (`playLocalAudio`)
 - [x] 말하기 화면과 상태 머신 (`app/speaking/[id].tsx`)
 - [x] 결과 UI(점수, 단어 색상, 단어 상세, 음소 가이드) — 음소 가이드는 서버 모듈을 그대로 가져온다(R-115)
-- [x] 남은 횟수 표시와 광고 보상 흐름 (`useSpeechRewardAd`, 표현 상세 보조 문구, 할당량 칩)
+- [x] 남은 횟수 표시와 광고 보상 흐름 (`useSpeechRewardAd`, 표현 상세 보조 문구, 할당량 칩 → R-137에서 무료 평가 소진 안내 문구로 교체)
 - [x] 게스트 로그인 안내
 - [x] Firebase 이벤트 (17장 9종)
 - [x] 표현 상세 "직접 말해보기", 회원탈퇴 문구, 점수 색상 토큰, 발음 평가 전용 보상형 광고 단위
@@ -1411,7 +1415,7 @@ Firebase Analytics 이벤트로 수집한다. 기존 개인정보처리방침에
 | `assessment_error` | `code` |
 | `assessment_limit_reached` | `rewarded_remaining` |
 | `assessment_reward_offer` | `shown`, `filled`, `fail_reason`(광고가 실패했을 때만, R-135) |
-| `assessment_reward_credited` | `latency_bucket` |
+| `assessment_reward_credited` | `latency_bucket`, `via`(`claim` 즉시 지급 / `ssv` AdMob 확인으로 지급, R-138) |
 
 | 지표 | 정의 |
 |---|---|
@@ -1682,6 +1686,8 @@ Firebase Analytics 이벤트로 수집한다. 기존 개인정보처리방침에
 | R-134 | 2.0.0 스토어 스크린샷은 실제 앱 화면을 다시 찍어 만든다. 홈·상세 컷은 재생 아이콘과 듣고 따라 말해보기 카드가 보이게 교체하고, 녹음 중 화면과 결과 화면을 폰 두 대로 담은 말하기 컷을 새로 넣는다. 로컬 Supabase의 프리미엄 테스트 계정(광고 없음, 오늘 학습 완료 1·1·1, 문장 저장)으로 찍는다. 결과 화면의 점수와 단어는 서버 피드백 규칙(`buildFeedback`)으로 만든 예시 결과(종합 86, look·I'll 연습)를 넣는다. Android 녹음 컷은 상태 표시줄의 마이크 표시만 같은 배경 캡처의 상태 표시줄로 바꾼다. 원본은 `store-assets/app-store/raw/`, `store-assets/play/screenshots/raw/`. Figma(오늘의 문장 - App Store Screenshots, Store Assets 페이지)는 홈 프레임 화면을 교체하고 `Screenshot 2 - Listen (Detail)`, `Screenshot 6 - Speaking`, `Android Screenshot 5 - Listen (Detail)`, `Android Screenshot 6 - Speaking`을 추가했다. Android 프레임에는 Android 캡처를 넣고 상태 표시줄이 보이게 위쪽 기준으로 자른다. iOS 프레임 내보내기는 `src/assets/screenshots/` | 운영 데이터를 만들지 않기로 했고 로컬에는 Azure 키가 없어, 사용자가 결과 화면을 예시 데이터로 찍기로 정했다. 상세 컷이 이제 듣기 기능을 보여 주므로 Play 문구도 "원어민 음성으로 듣고 따라 말해요"로 바꿨다 | 운영 계정으로 실제 평가 실행, 로컬에 Azure 키를 넣고 실제 평가 |
 | R-135 | 발음 평가 보상형 광고 단위를 AdMob에서 **보상형** 형식으로 새로 만들어 iOS(`…/5243562002`)·Android(`…/3774392658`) 모두 교체한다(R-123의 기본값 변경). 2.0.0의 iOS 단위(`…/2468840418`)는 보상형 전면 광고 형식이라 앱의 `RewardedAd` 로드가 매번 `Ad unit doesn't match format`으로 실패했고, 앱은 이를 no-fill로 처리해 "지금은 광고를 불러올 수 없어요"만 보였다. 광고 실패 원인은 `assessment_reward_offer`의 `fail_reason`(`format_mismatch`, `no_fill`, `network`, `invalid_request`, `timeout`, `show_failed`, `other`)과 경고 로그로 남기고, 보상 토큰 발급 실패도 서버 코드를 로그로 남긴다. SDK는 형식 불일치를 `no-fill` 코드로 보내므로 메시지로 먼저 구분한다 | AdMob 광고 단위 형식은 만든 뒤 바꿀 수 없다. 코드에서 iOS만 보상형 전면 광고로 불러오면 플랫폼마다 형식이 달라지고, 보상형 전면 광고는 사용자가 고르지 않은 전환 시점에 띄우는 형식이라 사용자가 버튼을 눌러 보는 이 기능과 맞지 않는다. 개발 빌드는 테스트 단위만 써서(R-123) 출시 전에 운영 단위를 불러 본 적이 없었다. 기존 2.0.0 iOS 앱은 업데이트 전까지 광고 보상을 받을 수 없다. 이전 iOS 단위는 보관처리했다. 이전 Android 단위(`…/1971368150`)의 형식은 확인하지 못했지만 두 플랫폼을 같은 시점에 만든 보상형 단위로 맞췄다. 기록: `docs/diagnostics/ios-speech-reward-ad-format-mismatch.md` | iOS만 `RewardedInterstitialAd`로 로드 |
 | R-136 | Play 휴대전화 스크린샷 6장(1080×1920, 9:16)은 Figma의 Android 프레임을 Galaxy 스타일 기기 목업으로 다시 만든다. 기기는 로컬 컴포넌트 `Device / Galaxy (Android)`(얇은 베젤, 메탈 테두리, 오른쪽 측면 버튼, 가운데 펀치홀 카메라, Android 상태 표시줄)이고 화면만 인스턴스마다 바꾼다. 화면에는 Android 캡처(1080×2400)를 자르지 않고 9:20 그대로 넣고, 캡처에 들어 있던 iPhone식 상태 표시줄은 지운 뒤 목업의 상태 표시줄을 쓴다. 저장함·위젯·복습 컷에 들어 있던 iPhone 캡처는 Android 캡처로 바꾸고, 위젯 컷은 홈 화면 1대로 바꿔 문구에서 "잠금화면"을 뺀다. 상표(로고)는 넣지 않는다. 내보낸 파일은 `store-assets/play/screenshots/figma/`, 올리는 순서는 iOS와 같다(홈 → 듣기 → 저장함 → 위젯 → 복습 → 말하기) | 기존 프레임은 iPhone 비율의 둥근 화면에 캡처를 잘라 넣어 상태 표시줄이 모서리에 걸리고 아래쪽이 잘렸으며, 6장 중 3장은 iPhone 화면이었다. Android 잠금 화면 위젯 캡처는 없어 홈 화면만 보여준다 | HTML 렌더러 결과(`store-assets/play/screenshots/out/`) 사용, 기존 프레임 유지 |
+| R-137 | 광고를 끝까지 보면(보상 이벤트) 서버 반영을 기다리지 않고 바로 녹음 화면(`recorded` 또는 `idle`)으로 돌아가고 토스트 `reward.credited`를 보여준다. 반영 확인은 1.5초 간격으로 최대 30초 동안 뒤에서 한다(R-54·R-118의 10초 대기를 대체). 반영 전에 "발음 평가 받기"를 누르면 `reward_pending`에서 반영을 기다린 뒤 보낸다. 30초 안에 반영되지 않으면 `reward.delayed` 토스트를 보여주고, 마이크 앞이면 한도 카드로 돌아간다(녹음 중이면 평가 요청 때 한도 카드로 가고 녹음은 유지). 말하기 화면의 할당량 칩("오늘 남은 평가 n회 · 광고로 n회 더")은 없애고, 무료 평가를 다 쓰고 광고 보상이 남아 있을 때만 화면 맨 아래에 회색 글씨로 `quota.exhausted_note`("오늘 기회를 다 소진했어요. 광고 시청을 통해 계속 진행할 수 있어요.")를 보여준다. 한도 카드·광고·반영 대기 화면에서는 같은 내용을 이미 안내하므로 숨긴다. 서버와 지급 규칙(SSV 콜백만 횟수를 지급)은 바꾸지 않는다(R-138에서 즉시 지급으로 변경) | 실기기에서 광고를 다 봤는데 10초 대기가 끝나 "잠시 후 반영돼요"만 보이고 말하기를 이어갈 수 없었다(사용자 요청). 녹음에 몇 초가 걸리므로 그동안 SSV가 도착하면 기다림이 보이지 않는다. 서버가 보상 이벤트만 믿고 횟수를 주면 광고를 보지 않고 토큰만 받아 평가할 수 있어 SSV가 무의미해진다. 개발 빌드는 Google 테스트 단위라 SSV가 오지 않으므로(R-123) 이 흐름은 여전히 릴리스 빌드에서만 끝까지 확인된다 | 대기 시간만 늘리기(스피너가 더 길어진다), 보상 이벤트로 서버가 임시 지급(광고 미시청 악용 가능) |
+| R-138 | 광고가 보상 이벤트를 보내면 앱이 `claim_assessment_reward(token)`을 호출하고, 서버는 그 토큰을 `claimed`로 바꿔 **즉시** 평가 횟수에 넣는다. AdMob SSV 콜백은 나중에 와서 `claimed`를 `credited`로 바꿔 확인만 기록한다(중복 지급 없음, 만료·상한 확인 없음). claim이 실패하면 R-137의 SSV 대기로 넘어간다. claim 가능 조건은 토큰이 본인 것이고 `issued`이며 만료 전(30분)이고 같은 학습일이며 하루 보상 상한(3회) 안일 때다. 하루 보상 상한은 `claimed`와 `credited`를 합쳐 센다. 2.0.0 앱은 claim하지 않으므로 SSV로만 지급되는 이전 동작 그대로다. `assessment_reward_credited`에 `via`(`claim`·`ssv`)를 더하고, SSV가 끝내 오지 않은 `claimed` 건수를 운영 SQL로 본다(VOICE_OPERATIONS 7.4) | 실기기에서 광고를 다 본 뒤 SSV가 늦어 평가를 바로 받지 못했다. 사용자 경험을 우선하고 오류는 드물게 감수하기로 사용자가 정했다(DEC-32). D-04·DEC-19의 "앱 신호는 믿지 않는다"를 바꾼 것이다. 앱을 조작하면 광고 없이 하루 최대 3회를 더 받을 수 있지만, 토큰은 무료 횟수를 다 썼을 때만 발급되고 월 예산 상한은 그대로라 Azure 비용은 늘지 않는다. 손해는 그 사용자의 광고 수익이다 | SSV만으로 지급(기다림), 대기 시간만 늘리기 |
 
 
 ## 변경 이력
@@ -1697,6 +1703,8 @@ Firebase Analytics 이벤트로 수집한다. 기존 개인정보처리방침에
 | v1.6 | 2026-12-11 | 녹음 즉시 폐기(D-13)와 App Store·Play 신고 기준 확정, 최초 이용 시 음성 데이터 처리 동의(D-14, PA-10, `speech_consents`, `CONSENT_REQUIRED`) 추가. R-16·R-42·R-44를 결정으로 대체, R-78~R-83 추가 |
 | v1.7 | 2026-12-11 | Google TTS 인증을 API 키로 변경(D-15). 시크릿 `GOOGLE_SERVICE_ACCOUNT_JSON` → `GOOGLE_TTS_API_KEY`. R-84 추가 |
 | v1.8 | 2026-12-11 | Phase 0 결과 반영: Azure 응답 구조·IPA 기호(6.4), Insertion 미반환, 인식 문장 `Lexical`, TTS MP3 형식. R-85~R-87 추가 |
+| v1.19 | 2026-12-18 | 광고 보상 이벤트 직후 앱의 claim으로 평가 횟수를 즉시 지급하고 SSV는 사후 확인으로 변경(R-138, DEC-32). `ad_reward_grants.status`에 `claimed`, `claim_assessment_reward()` 추가 |
+| v1.18 | 2026-12-16 | 광고 시청 직후 녹음 화면으로 바로 돌아가고 서버 반영은 뒤에서 최대 30초 확인, 할당량 칩을 무료 평가 소진 안내 문구로 교체(R-137) |
 | v1.17 | 2026-12-15 | Play 휴대전화 스크린샷을 Galaxy 스타일 기기 목업과 Android 캡처로 다시 제작(R-136) |
 | v1.16 | 2026-12-14 | iOS 발음 평가 보상형 광고 단위 형식 오류(보상형 전면 광고로 생성됨) 수정. iOS·Android 발음 평가 광고 단위 교체와 광고 실패 원인 기록(R-135) |
 | v1.15 | 2026-12-13 | 녹음 시작 지연 단축(R-127). 출시 전 점검 반영: iOS Firebase 초기화 복구, 위젯 빌드 번호, 루트 오류 화면, 위젯 브리지 검사(R-128~R-131), 마이크 준비 중 화면(R-132), 방침·약관 반영과 블로그 문서 통일(R-133), 2.0.0 스토어 스크린샷(R-134) |

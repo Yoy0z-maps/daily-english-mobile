@@ -23,6 +23,7 @@ import { useAdMob } from '@/ads/AdMobProvider';
 import { logAnalyticsEvent } from '@/analytics/AnalyticsProvider';
 import { useContent } from '@/content/ContentProvider';
 import {
+  claimRewardToken,
   grantSpeechConsent,
   isRetryableCode,
   issueRewardToken,
@@ -56,11 +57,13 @@ import {
 import {
   displayScore,
   durationBucket,
+  isRewardCredited,
   latencyBucket,
   limitCardKind,
   limitReasonForCode,
   limitReasonForQuota,
   scoreBucket,
+  showsRewardNote,
   type DisplayWord,
   type LimitReason
 } from '@/speech/speakingRules';
@@ -92,10 +95,24 @@ type Phase =
   | 'reward_pending';
 
 type Recording = { uri: string; durationMs: number; requestId: string };
+type RewardCredit = { credited: boolean; quota: SpeechQuota | null };
+
+// Phases whose card already explains the limit, or that come before the quota matters (R-137).
+const REWARD_NOTE_HIDDEN = new Set<Phase>([
+  'loading',
+  'guest',
+  'consent_required',
+  'analyzing',
+  'limit_reached',
+  'reward_loading',
+  'reward_pending'
+]);
 
 const MY_RECORDING_KEY = 'speaking:my-recording';
 const REWARD_POLL_MS = 1500;
-const REWARD_WAIT_MS = 10_000;
+// Fallback when the claim fails (R-138): the learner records while this runs, so it can wait
+// longer than the old 10 s spinner (R-137).
+const REWARD_WAIT_MS = 30_000;
 const STOP_ENABLE_MS = 1000;
 const LEVEL_BARS = 9;
 const COUNTDOWN_SIZE = 148;
@@ -142,8 +159,10 @@ export default function SpeakingScreen() {
   const [levels, setLevels] = useState<number[]>(() => Array(LEVEL_BARS).fill(0));
   const [canStop, setCanStop] = useState(false);
   const [selectedWord, setSelectedWord] = useState<DisplayWord | null>(null);
+  const [isRewardPending, setIsRewardPending] = useState(false);
 
   const mountedRef = useRef(true);
+  const rewardCreditRef = useRef<Promise<RewardCredit> | null>(null);
   const phaseRef = useRef<Phase>(phase);
   const recorderRef = useRef<PronunciationRecorder | null>(null);
   const recordingRef = useRef<Recording | null>(null);
@@ -405,10 +424,21 @@ export default function SpeakingScreen() {
     const current = recordingRef.current;
     if (!current || !userId || contentId === null) return;
 
+    // Right after an ad the SSV credit may still be on its way: wait for it here rather than
+    // before recording (R-137).
+    let known = quota;
+    const pendingCredit = rewardCreditRef.current;
+    if (pendingCredit && limitReasonForQuota(known) === 'daily') {
+      stopAudio();
+      changePhase('reward_pending');
+      known = (await pendingCredit).quota ?? known;
+      if (!mountedRef.current || phaseRef.current !== 'reward_pending') return;
+    }
+
     // No call when the quota already says no; the recording stays for after the ad (UI_SPEC 4.2).
-    const blocked = limitReasonForQuota(quota);
+    const blocked = limitReasonForQuota(known);
     if (blocked) {
-      enterLimit(blocked, quota);
+      enterLimit(blocked, known);
       return;
     }
 
@@ -470,9 +500,37 @@ export default function SpeakingScreen() {
   // ---------------------------------------------------------------------------
   // Rewarded ad (PRD 5.10)
   // ---------------------------------------------------------------------------
-  const afterCredit = () => {
+  const backToRecording = () => {
     setLimitReason(null);
     changePhase(recordingRef.current ? 'recorded' : 'idle');
+  };
+
+  /**
+   * Claims the watched ad so the server counts the evaluation at once (R-138). Only when the claim
+   * fails (no connection, an old server) does it poll until AdMob's SSV callback credits the
+   * reward, or REWARD_WAIT_MS passes (R-137).
+   */
+  const waitForRewardCredit = async (id: string, token: string, rewardedBefore: number): Promise<RewardCredit> => {
+    const startedAt = Date.now();
+    const claim = await claimRewardToken(token);
+    if (claim.quota) setSpeechQuota(id, claim.quota);
+    if (claim.ok) {
+      logAnalyticsEvent('assessment_reward_credited', { latency_bucket: latencyBucket(Date.now() - startedAt), via: 'claim' });
+      return { credited: true, quota: claim.quota };
+    }
+    console.warn('발음 평가 광고 보상을 바로 반영하지 못해 AdMob 확인을 기다립니다.', claim.code);
+
+    let latest: SpeechQuota | null = claim.quota;
+    while (Date.now() - startedAt < REWARD_WAIT_MS) {
+      await sleep(REWARD_POLL_MS);
+      if (!mountedRef.current) break;
+      latest = (await refreshSpeechQuota(id)) ?? latest;
+      if (isRewardCredited(latest, rewardedBefore)) {
+        logAnalyticsEvent('assessment_reward_credited', { latency_bucket: latencyBucket(Date.now() - startedAt), via: 'ssv' });
+        return { credited: true, quota: latest };
+      }
+    }
+    return { credited: false, quota: latest };
   };
 
   const watchRewardAd = async () => {
@@ -486,7 +544,7 @@ export default function SpeakingScreen() {
     if (!mountedRef.current) return;
     if (!issued.ok) {
       if (issued.code === 'REWARD_NOT_NEEDED') {
-        afterCredit();
+        backToRecording();
         return;
       }
       // Same toast as an ad failure, so log the server code to tell the two apart (R-135).
@@ -509,24 +567,26 @@ export default function SpeakingScreen() {
       return;
     }
 
-    // The server credits through the AdMob callback; wait up to 10 s for it to show up.
-    changePhase('reward_pending');
-    const startedAt = Date.now();
-    while (Date.now() - startedAt < REWARD_WAIT_MS) {
-      await sleep(REWARD_POLL_MS);
-      if (!mountedRef.current) return;
-      const latest = await refreshSpeechQuota(userId);
-      if (latest && (latest.rewarded_today > rewardedBefore || latest.remaining_today > 0)) {
-        if (!mountedRef.current) return;
-        showToast(assessCopy.reward.creditedToast);
-        logAnalyticsEvent('assessment_reward_credited', { latency_bucket: latencyBucket(Date.now() - startedAt) });
-        afterCredit();
-        return;
-      }
-    }
+    // Go straight back to recording while the claim runs in the background (well under a second);
+    // submit() waits for it if the learner is faster (R-137, R-138).
+    const credit = waitForRewardCredit(userId, issued.token, rewardedBefore);
+    rewardCreditRef.current = credit;
+    setIsRewardPending(true);
+    showToast(assessCopy.reward.creditedToast);
+    backToRecording();
+
+    const { credited, quota: latest } = await credit;
+    if (rewardCreditRef.current !== credit) return;
+    rewardCreditRef.current = null;
     if (!mountedRef.current) return;
+    setIsRewardPending(false);
+    // Read again: the phase has moved on since the check at the top of this function.
+    const phaseNow = phaseRef.current as Phase;
+    if (credited || phaseNow === 'guest') return;
+    // Not credited in time (rolled back, as for any optimistic update). A learner still at the
+    // microphone goes back to the limit card; a recording in progress is caught by submit().
     showToast(assessCopy.reward.delayedToast);
-    changePhase('limit_reached');
+    if (phaseNow === 'idle') enterLimit(limitReasonForQuota(latest) ?? 'daily', latest);
   };
 
   // ---------------------------------------------------------------------------
@@ -554,11 +614,12 @@ export default function SpeakingScreen() {
   };
 
   const remainingSeconds = Math.max(0, Math.ceil((MAX_RECORDING_MS - elapsedMs) / 1000));
-  const showChip = Boolean(userId && quota && quota.consent_granted);
-  const rewardSuffix =
-    quota && adsAllowed && quota.assessment_available && quota.rewarded_remaining_today > 0
-      ? assessCopy.quota.chipReward(quota.rewarded_remaining_today)
-      : '';
+  // While a credit is on its way the quota still reads 0, so the note would be wrong (R-137).
+  const showRewardNote =
+    Boolean(userId && quota?.consent_granted) &&
+    !isRewardPending &&
+    !REWARD_NOTE_HIDDEN.has(phase) &&
+    showsRewardNote(quota, adsAllowed);
   const focusForSelected: FocusWord | null =
     selectedWord && result ? result.feedback.focus_words.find((focus) => focus.index === selectedWord.index) ?? null : null;
 
@@ -822,15 +883,6 @@ export default function SpeakingScreen() {
           </View>
         </View>
 
-        {showChip && quota ? (
-          <View style={styles.chip}>
-            <Text style={styles.chipText}>
-              {assessCopy.quota.chip(quota.remaining_today)}
-              {rewardSuffix}
-            </Text>
-          </View>
-        ) : null}
-
         {phase === 'completed' && result ? (
           <AssessmentResultView
             result={result}
@@ -842,6 +894,8 @@ export default function SpeakingScreen() {
         ) : (
           renderPanel()
         )}
+
+        {showRewardNote ? <Text style={styles.rewardNote}>{assessCopy.quota.exhaustedNote}</Text> : null}
       </ScrollView>
 
       <ConsentSheet
@@ -868,18 +922,6 @@ const createStyles = (colors: AppTheme) =>
       flex: 1,
       justifyContent: 'center',
       padding: 24
-    },
-    chip: {
-      alignSelf: 'flex-start',
-      backgroundColor: colors.primarySoft,
-      borderRadius: 999,
-      paddingHorizontal: 12,
-      paddingVertical: 7
-    },
-    chipText: {
-      color: colors.primary,
-      fontSize: 13,
-      fontWeight: '900'
     },
     content: {
       gap: 14,
@@ -995,6 +1037,14 @@ const createStyles = (colors: AppTheme) =>
       color: '#FFFFFF',
       fontSize: 15,
       fontWeight: '900'
+    },
+    rewardNote: {
+      color: colors.textMuted,
+      fontSize: 13,
+      fontWeight: '700',
+      lineHeight: 19,
+      paddingHorizontal: 8,
+      textAlign: 'center'
     },
     rowButtons: {
       flexDirection: 'row',

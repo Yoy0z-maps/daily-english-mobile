@@ -52,8 +52,9 @@
 | 키 | 문구 |
 |---|---|
 | `speaking.screen_title` | 말하기 연습 |
-| `quota.chip` | 오늘 남은 평가 {n}회 |
-| `quota.chip_reward` | · 광고로 {n}회 더 |
+| `quota.exhausted_note` | 오늘 기회를 다 소진했어요. 광고 시청을 통해 계속 진행할 수 있어요. |
+
+`quota.exhausted_note`는 화면 맨 아래 회색 글씨로, 무료 평가를 다 쓰고 광고 보상이 남아 있을 때만 보인다. 한도 카드와 광고·반영 대기 화면에서는 숨긴다(R-137). 예전 할당량 칩(`quota.chip`, `quota.chip_reward`)은 없앴다.
 
 ### 4.2 게스트
 
@@ -242,10 +243,10 @@
 | `limit.disabled_body` | 점검 중이에요. 잠시 후 다시 이용해 주세요. |
 | `reward.loading` | 광고를 불러오고 있어요 |
 | `reward.pending` | 평가 횟수를 추가하고 있어요 |
-| `reward.credited_toast` | 평가 1회가 추가되었어요 |
+| `reward.credited_toast` | 평가 1회가 추가되었어요 (광고를 끝까지 보면 바로 보여주고 녹음 화면으로 돌아간다, R-137) |
 | `reward.no_fill_toast` | 지금은 광고를 불러올 수 없어요. 잠시 후 다시 시도해 주세요. |
 | `reward.not_completed_toast` | 광고를 끝까지 시청해야 평가 횟수가 추가돼요. |
-| `reward.delayed_toast` | 평가 횟수가 잠시 후 반영돼요. 조금 뒤에 다시 확인해 주세요. |
+| `reward.delayed_toast` | 평가 횟수가 잠시 후 반영돼요. 조금 뒤에 다시 확인해 주세요. (즉시 지급이 실패하고 광고 뒤 30초 안에 AdMob 확인도 오지 않을 때, R-138) |
 
 AdMob 보상형 광고 단위의 보상 항목은 이름 `평가`, 수량 `1`로 설정한다.
 

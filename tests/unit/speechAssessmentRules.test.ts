@@ -10,12 +10,14 @@ import {
   displayScore,
   durationBucket,
   formatScoreDiff,
+  isRewardCredited,
   latencyBucket,
   limitCardKind,
   limitReasonForCode,
   limitReasonForQuota,
   scoreBand,
   scoreBucket,
+  showsRewardNote,
   wordStatus
 } from '@/speech/speakingRules';
 
@@ -150,6 +152,24 @@ describe('limits (UI_SPEC 4.5)', () => {
     expect(limitCardKind('monthly', rewardable, true)).toBe('monthly');
     expect(limitCardKind('calls', rewardable, true)).toBe('calls');
     expect(limitCardKind('disabled', rewardable, true)).toBe('disabled');
+  });
+
+  it('shows the reward note only when free evaluations are gone and an ad can add one (R-137)', () => {
+    const rewardable = quota({ remaining_today: 0, reward_available: true });
+    expect(showsRewardNote(rewardable, true)).toBe(true);
+    expect(showsRewardNote(rewardable, false)).toBe(false);
+    expect(showsRewardNote(quota({ remaining_today: 1, reward_available: false }), true)).toBe(false);
+    expect(showsRewardNote(quota({ remaining_today: 0, reward_available: false }), true)).toBe(false);
+    expect(showsRewardNote(quota({ remaining_today: 0, reward_available: true, calls_remaining_today: 0 }), true)).toBe(false);
+    expect(showsRewardNote(quota({ remaining_today: 0, reward_available: true, monthly_budget_exhausted: true }), true)).toBe(false);
+    expect(showsRewardNote(null, true)).toBe(false);
+  });
+
+  it('treats one more reward or a free evaluation left as credited', () => {
+    expect(isRewardCredited(quota({ remaining_today: 0, rewarded_today: 1 }), 0)).toBe(true);
+    expect(isRewardCredited(quota({ remaining_today: 1, rewarded_today: 1 }), 1)).toBe(true);
+    expect(isRewardCredited(quota({ remaining_today: 0, rewarded_today: 1 }), 1)).toBe(false);
+    expect(isRewardCredited(null, 0)).toBe(false);
   });
 });
 

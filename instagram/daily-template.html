@@ -117,7 +117,7 @@ body.export #scaler { transform:none !important; height:auto !important; }
 
 <aside id="editor">
   <h1>오늘의 문장 · 데일리 템플릿</h1>
-  <p class="hint">칸만 바꾸고 <b>PNG 저장</b>을 누르면 인스타에 바로 올릴 수 있는 1080×1350 이미지가 받아집니다. 입력값은 자동 저장돼요.</p>
+  <p class="hint">칸만 바꾸고 <b>PNG 저장</b>을 누르면 인스타에 바로 올릴 수 있는 1080×1440(3:4) 이미지가 받아집니다. 입력값은 자동 저장돼요.</p>
 
   <div class="tabs">
     <button data-tab="full" class="on">본문 (뜻·예문)</button>
@@ -165,7 +165,7 @@ body.export #scaler { transform:none !important; height:auto !important; }
     <div><label>테마</label>
       <select id="theme"><option value="light">라이트</option><option value="dark">다크</option></select></div>
     <div><label>비율</label>
-      <select id="ratio"><option value="4x5">1080×1350 (4:5)</option><option value="1x1">1080×1080 (1:1)</option></select></div>
+      <select id="ratio"><option value="3x4">1080×1440 (3:4)</option><option value="4x5">1080×1350 (4:5)</option><option value="1x1">1080×1080 (1:1)</option></select></div>
   </div>
 
   <div class="btns">
@@ -180,7 +180,7 @@ body.export #scaler { transform:none !important; height:auto !important; }
   <div id="scaler">
 
     <!-- ══ 본문 (뜻 + 예문) ══════════════════════════════════ -->
-    <section class="canvas sheet on" id="sheet-full" data-theme="light" data-ratio="4x5">
+    <section class="canvas sheet on" id="sheet-full" data-theme="light" data-ratio="3x4">
       <div class="blob blob-a"></div>
       <div class="blob blob-b"></div>
 
@@ -234,7 +234,7 @@ body.export #scaler { transform:none !important; height:auto !important; }
     </section>
 
     <!-- ══ 커버 (스와이프 유도용 1번째 장) ═══════════════════ -->
-    <section class="canvas cover sheet" id="sheet-cover" data-ratio="4x5">
+    <section class="canvas cover sheet" id="sheet-cover" data-ratio="3x4">
       <div class="blob blob-a"></div>
       <div class="blob blob-b"></div>
 

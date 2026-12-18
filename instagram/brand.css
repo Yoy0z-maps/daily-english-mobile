@@ -66,6 +66,8 @@ body {
   flex-direction: column;
 }
 .canvas[data-ratio="1x1"] { height: 1080px; }
+/* 3:4 — 프로필 그리드 칸과 같은 비율이라 그리드에서도 잘리지 않습니다 */
+.canvas[data-ratio="3x4"] { height: 1440px; }
 
 /* 배경 글로우 (앱 홈 히어로와 같은 톤) */
 .blob { position: absolute; border-radius: 999px; }
