@@ -137,9 +137,10 @@ async function renderDaily(cdp, port, only) {
 
   for (const [i, it] of items) {
     if (!it) continue;
+    // 3:4 is the profile grid's own shape, so nothing is cropped there (4:5 loses its sides).
     const d = { day: `DAY ${pad(i + 1)}`, handle: '@daily.english',
-                theme: 'light', ratio: '4x5', ...it };
-    const h = d.ratio === '1x1' ? 1080 : 1350;
+                theme: 'light', ratio: '3x4', ...it };
+    const h = { '1x1': 1080, '4x5': 1350, '3x4': 1440 }[d.ratio] ?? 1440;
     const base = d.day.replace(/[^\w가-힣]+/g, '-');
     for (const [sheet, sfx] of [['cover', '1-cover'], ['full', '2-detail']]) {
       const url = `http://127.0.0.1:${port}/daily-template.html`
