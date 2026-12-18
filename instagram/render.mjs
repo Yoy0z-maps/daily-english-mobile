@@ -6,6 +6,7 @@
  *   node render.mjs daily      content/sentences.json 의 모든 문장 → 커버+본문 PNG
  *   node render.mjs daily 2    2번째 항목만
  *   node render.mjs promo      피드 그리드 9칸 + 줄별 배너 + 전체 미리보기
+ *   node render.mjs voice      듣기·말하기 업데이트 한 줄(3칸) + 배너 + 미리보기
  *   node render.mjs all        전부 (기본값)
  *
  * 결과물 → instagram/out/
@@ -164,6 +165,19 @@ async function renderPromo(cdp, port) {
   console.log('\n  ※ 업로드 순서: tile-9 → 8 → … → 1 (인스타는 최신 글이 좌상단)');
 }
 
+async function renderVoice(cdp, port) {
+  const dir = join(OUT, 'voice');
+  await mkdir(dir, { recursive: true });
+  const u = q => `http://127.0.0.1:${port}/promo-voice.html?export=1&${q}`;
+
+  await shoot(cdp, u('view=preview'), 1080, 480, join(dir, '_미리보기.png'));
+  await shoot(cdp, u('view=row'), 3240, 1440, join(dir, '_배너.png'));
+  for (let i = 1; i <= 3; i++)
+    await shoot(cdp, u(`view=tile&i=${i}`), 1080, 1440, join(dir, `tile-${i}.png`));
+
+  console.log('\n  ※ 업로드 순서: tile-3 → tile-2 → tile-1 (인스타는 최신 글이 좌상단)');
+}
+
 /* ── 실행 ─────────────────────────────────────────────────────────── */
 (async () => {
   const [cmd = 'all', arg] = process.argv.slice(2);
@@ -177,6 +191,10 @@ async function renderPromo(cdp, port) {
     if (cmd === 'promo' || cmd === 'all') {
       console.log('\n▸ 피드 그리드 홍보');
       await renderPromo(cdp, port);
+    }
+    if (cmd === 'voice' || cmd === 'all') {
+      console.log('\n▸ 듣기·말하기 업데이트 (한 줄)');
+      await renderVoice(cdp, port);
     }
     console.log('\n완료 → instagram/out/\n');
   } finally { await cdp.close(); server.close(); }

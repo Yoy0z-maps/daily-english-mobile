@@ -107,6 +107,24 @@ tile-9 → tile-8 → tile-7 → tile-6 → tile-5 → tile-4 → tile-3 → til
 
 ---
 
+## 3. 기능 업데이트 한 줄 — 듣기·말하기 (3칸)
+
+2.0에서 추가된 원어민 음성 듣기와 발음 평가를 알리는 한 줄(3칸)입니다. 세 칸을 가로지르는
+음성 파형이 마이크(1칸)에서 시작해 듣기 카드(2칸)와 말하기 결과 카드(3칸) 뒤로 이어집니다.
+
+```bash
+node render.mjs voice
+```
+
+→ `out/voice/tile-1 ~ 3.png` (피드용), `_배너.png`(3240×1440 통짜), `_미리보기.png`(그리드 한 줄 모습)
+
+- 업로드 순서: **`tile-3 → tile-2 → tile-1`**
+- 이후 게시글이 1~2개만 올라가면 그림이 한 칸씩 밀립니다. 세 장을 프로필 상단에 **고정**하면 계속 붙어 있습니다.
+- 문구는 `promo-voice.html`의 `.cell` 안 텍스트만 고치고 다시 렌더하면 됩니다.
+- 브라우저 확인: `promo-voice.html`(한 줄), `?view=tile&i=2`(한 칸), `?view=preview`(그리드 미리보기)
+
+---
+
 ## 캡션 템플릿
 
 ```
@@ -135,6 +153,7 @@ instagram/
 ├─ 템플릿열기.command     더블클릭 → 편집기 실행
 ├─ daily-template.html    매일 쓰는 게시글 템플릿 (편집기 포함)
 ├─ promo-grid.html        홍보용 3×3 무랄
+├─ promo-voice.html       듣기·말하기 업데이트 한 줄(3칸)
 ├─ brand.css              앱과 동일한 색·서체 토큰 (여기만 고치면 전부 반영)
 ├─ render.mjs             일괄 렌더러 (headless Chrome, 외부 패키지 없음)
 ├─ content/sentences.json 일괄 렌더용 문장 목록
