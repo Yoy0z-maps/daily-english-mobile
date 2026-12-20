@@ -3,7 +3,11 @@ import { useState } from 'react';
 import { Alert, Linking, Pressable, SafeAreaView, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
-import { signOutSocialSession } from '@/auth/socialAuth';
+import {
+  needsAppleRevocation,
+  requestAppleAuthorizationCode,
+  signOutSocialSession
+} from '@/auth/socialAuth';
 import { StreakCard } from '@/components/StreakCard';
 import { requestReminderPermission, supportsStudyReminders } from '@/notifications/studyReminders';
 import { supabase } from '@/lib/supabase';
@@ -20,6 +24,14 @@ import type { AppTheme } from '@/theme/colors';
 import { useThemeColors } from '@/theme/useThemeColors';
 import { logAnalyticsEvent } from '@/analytics/AnalyticsProvider';
 import { showToast } from '@/ui/Toast';
+
+// expo-apple-authentication rejects with code ERR_REQUEST_CANCELED when the user closes the sheet.
+const isCancellation = (error: unknown) =>
+  typeof error === 'object' &&
+  error !== null &&
+  'code' in error &&
+  typeof error.code === 'string' &&
+  error.code.toUpperCase().includes('CANCEL');
 
 const PROVIDER_LABELS: Record<string, string> = {
   apple: 'Apple',
@@ -164,9 +176,12 @@ export default function SettingsScreen() {
       return;
     }
 
+    const revokeApple = needsAppleRevocation(session);
+
     Alert.alert(
       '회원탈퇴하기',
-      '계정과 학습 기록, 저장 문장, 오답 기록, 발음 평가 기록이 모두 영구 삭제됩니다. 이 작업은 되돌릴 수 없습니다.',
+      '계정과 학습 기록, 저장 문장, 오답 기록, 발음 평가 기록이 모두 영구 삭제됩니다. 이 작업은 되돌릴 수 없습니다.' +
+        (revokeApple ? '\n\nApple 로그인 연결도 함께 해제하기 위해 Apple 확인 창이 열려요.' : ''),
       [
         { text: '취소', style: 'cancel' },
         {
@@ -177,7 +192,21 @@ export default function SettingsScreen() {
               setIsDeletingAccount(true);
 
               try {
-                await deleteCurrentAccount();
+                // DEC-33: 취소하면 탈퇴하지 않는다. 그 밖의 Apple 오류로 탈퇴가 막히지 않게 코드 없이 진행한다.
+                let appleAuthorizationCode: string | undefined;
+
+                if (revokeApple) {
+                  try {
+                    appleAuthorizationCode = await requestAppleAuthorizationCode();
+                  } catch (error) {
+                    if (isCancellation(error)) {
+                      Alert.alert('회원탈퇴를 멈췄어요', 'Apple 확인이 끝나지 않아 계정을 그대로 두었어요.');
+                      return;
+                    }
+                  }
+                }
+
+                await deleteCurrentAccount(appleAuthorizationCode);
                 await supabase.auth.signOut({ scope: 'local' });
                 clearUserSession();
                 router.replace('/');

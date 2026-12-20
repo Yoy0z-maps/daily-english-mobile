@@ -298,6 +298,23 @@ export async function signInWithGoogle() {
   return session;
 }
 
+/** iOS Apple 로그인 계정인지. 회원탈퇴 때 Apple 연결 해제가 필요한지 판단한다. */
+export function needsAppleRevocation(session: Session | null) {
+  return Platform.OS === 'ios' && session !== null && getUserProviders(session.user).has('apple');
+}
+
+// App Store 5.1.1(v): Apple 로그인 계정을 탈퇴시키면 Apple 토큰도 해지해야 한다. Apple 토큰을 저장하지
+// 않으려고 탈퇴 직전에 일회용 authorization code(5분 유효)를 새로 받아 서버로 보낸다 (DEC-33).
+export async function requestAppleAuthorizationCode() {
+  const credential = await AppleAuthentication.signInAsync({ requestedScopes: [] });
+
+  if (!credential.authorizationCode) {
+    throw new Error('Apple 확인 정보를 받지 못했어요.');
+  }
+
+  return credential.authorizationCode;
+}
+
 // 온보딩 화면의 3탭 제스처로 진입하는 앱스토어 심사용 데모 로그인.
 export async function signInWithReviewAccount() {
   const { data, error } = await supabase.auth.signInWithPassword({

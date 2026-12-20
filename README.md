@@ -33,8 +33,8 @@
 
 **계정**
 
-- Apple·Google·카카오 로그인, 또는 로그인 없이 시작(기기 저장 모드). 로그인하면 기기 기록을 계정으로 병합
-- 회원탈퇴 시 학습·평가 기록 삭제
+- Apple(iOS)·Google·카카오 로그인, 또는 로그인 없이 시작(기기 저장 모드). 로그인하면 기기 기록을 계정으로 병합
+- 회원탈퇴 시 학습·평가 기록 삭제. Apple 로그인 계정은 Apple 토큰도 해지
 
 **콘텐츠 운영 (관리자)**
 
@@ -168,7 +168,7 @@ npx supabase db reset --local --no-seed    # 마이그레이션 적용
 npx supabase functions serve               # Edge Functions 로컬 실행
 ```
 
-Edge Function 시크릿은 `supabase/functions/.env.example`을 참고해 `supabase/functions/.env`(로컬) 또는 `npx supabase secrets set`(운영)으로 넣습니다. OpenAI, Google TTS, Azure, AdMob SSV 키가 필요한 기능만 해당 키가 있어야 동작합니다.
+Edge Function 시크릿은 `supabase/functions/.env.example`을 참고해 `supabase/functions/.env`(로컬) 또는 `npx supabase secrets set`(운영)으로 넣습니다. OpenAI, Google TTS, Azure, AdMob SSV, Apple 로그인 키가 필요한 기능만 해당 키가 있어야 동작합니다.
 
 운영 배포 순서와 Vault 시크릿은 아래 운영 문서를 따릅니다.
 
@@ -209,6 +209,7 @@ npm run test:coverage      # 커버리지 리포트
 | [supabase/functions/generate-weekly-content/README.md](supabase/functions/generate-weekly-content/README.md) | 주간 생성 함수 시크릿·cron·수동 실행                        |
 | [docs/VOICE_OPERATIONS.md](docs/VOICE_OPERATIONS.md)                                                         | TTS·발음 평가 시크릿, 배포 순서, 설정값, 운영 SQL           |
 | [docs/GOOGLE_LOGIN_SETUP.md](docs/GOOGLE_LOGIN_SETUP.md)                                                     | Google 로그인 설정                                          |
+| [docs/APPLE_SIGN_IN_SETUP.md](docs/APPLE_SIGN_IN_SETUP.md)                                                   | Apple 로그인과 탈퇴 시 토큰 해지 설정                       |
 | [docs/ADMOB_RELEASE_CHECKLIST.md](docs/ADMOB_RELEASE_CHECKLIST.md)                                           | AdMob 심사·광고 게재 확인                                   |
 | [docs/IOS_WIDGET_SETUP.md](docs/IOS_WIDGET_SETUP.md), [docs/android-widget.md](docs/android-widget.md)       | 위젯 설정                                                   |
 | [docs/STUDY_REMINDERS.md](docs/STUDY_REMINDERS.md)                                                           | 학습 알림 동작과 실기기 확인                                |

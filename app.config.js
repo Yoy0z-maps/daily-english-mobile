@@ -93,6 +93,23 @@ const ADMOB_SK_AD_NETWORK_ITEMS = [
   "3qcr597p9d.skadnetwork",
 ];
 
+// Release builds shrink code with R8 (full mode), and the Kakao SDK ships almost no consumer rules.
+// These are Kakao's documented rules ("선택: 프로가드 규칙"): they keep the Gson-parsed models
+// (OAuthToken.idToken, User) and the Retrofit interfaces, without which Kakao login can fail only
+// in Play builds (DEC-34).
+const KAKAO_SDK_PROGUARD_RULES = [
+  "-keep class com.kakao.sdk.**.model.* { <fields>; }",
+  "-dontwarn org.bouncycastle.jsse.**",
+  "-dontwarn org.conscrypt.*",
+  "-dontwarn org.openjsse.**",
+  "-if interface * { @retrofit2.http.* <methods>; }",
+  "-keep,allowobfuscation interface <1>",
+  "-keep,allowobfuscation,allowshrinking class kotlin.coroutines.Continuation",
+  "-if interface * { @retrofit2.http.* public *** *(...); }",
+  "-keep,allowoptimization,allowshrinking,allowobfuscation class <3>",
+  "-keep,allowobfuscation,allowshrinking class retrofit2.Response",
+];
+
 module.exports = {
   expo: {
     name: "오늘의 문장",
@@ -184,8 +201,10 @@ module.exports = {
             extraMavenRepos: [
               "https://devrepo.kakao.com/nexus/content/groups/public/",
             ],
-            extraProguardRules:
+            extraProguardRules: [
               "-keep class com.google.android.gms.internal.consent_sdk.** { *; }",
+              ...KAKAO_SDK_PROGUARD_RULES,
+            ].join("\n"),
             kotlinVersion: "2.1.20",
             enableMinifyInReleaseBuilds: true,
             enableShrinkResourcesInReleaseBuilds: true,

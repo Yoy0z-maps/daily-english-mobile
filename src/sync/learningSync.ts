@@ -448,9 +448,11 @@ export const submitReviewAnswer = async (
   };
 };
 
-export const deleteCurrentAccount = async () => {
+// appleAuthorizationCode: Apple 로그인 계정이면 서버가 탈퇴 전에 Apple 토큰을 해지한다 (DEC-33).
+export const deleteCurrentAccount = async (appleAuthorizationCode?: string) => {
   const { data, error } = await supabase.functions.invoke<{ deleted?: boolean }>('delete-account', {
-    method: 'POST'
+    method: 'POST',
+    ...(appleAuthorizationCode ? { body: { apple_authorization_code: appleAuthorizationCode } } : {})
   });
 
   if (error) {

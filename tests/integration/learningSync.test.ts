@@ -11,13 +11,14 @@ jest.mock('@/lib/supabase', () => {
     supabase: {
       from: jest.fn(() => query),
       rpc: jest.fn(),
+      functions: { invoke: jest.fn() },
       __query: query
     }
   };
 });
 
 import { supabase } from '@/lib/supabase';
-import { completeCurrentContent, loadReviewQueue } from '@/sync/learningSync';
+import { completeCurrentContent, deleteCurrentAccount, loadReviewQueue } from '@/sync/learningSync';
 
 type MockSupabase = typeof supabase & {
   __query: {
@@ -59,5 +60,31 @@ describe('learningSync Supabase contract', () => {
     (mockSupabase.rpc as jest.Mock).mockResolvedValueOnce({ data: false, error: null });
 
     await expect(completeCurrentContent(8)).rejects.toThrow('현재 학습 순서');
+  });
+
+  it('회원탈퇴는 이전 앱과 같은 형태로 delete-account를 호출한다', async () => {
+    (mockSupabase.functions.invoke as jest.Mock).mockResolvedValueOnce({ data: { deleted: true }, error: null });
+
+    await expect(deleteCurrentAccount()).resolves.toBeUndefined();
+    expect(mockSupabase.functions.invoke).toHaveBeenCalledWith('delete-account', { method: 'POST' });
+  });
+
+  it('Apple 계정 탈퇴는 Apple 해지용 authorization code를 함께 보낸다 (DEC-33)', async () => {
+    (mockSupabase.functions.invoke as jest.Mock).mockResolvedValueOnce({
+      data: { deleted: true, apple_revoke: 'revoked' },
+      error: null
+    });
+
+    await expect(deleteCurrentAccount('apple-code')).resolves.toBeUndefined();
+    expect(mockSupabase.functions.invoke).toHaveBeenCalledWith('delete-account', {
+      method: 'POST',
+      body: { apple_authorization_code: 'apple-code' }
+    });
+  });
+
+  it('삭제 응답을 확인하지 못하면 오류를 반환한다', async () => {
+    (mockSupabase.functions.invoke as jest.Mock).mockResolvedValueOnce({ data: {}, error: null });
+
+    await expect(deleteCurrentAccount()).rejects.toThrow('회원탈퇴 응답');
   });
 });
